@@ -210,7 +210,7 @@ class DiHelloWorld(Skill):
             return "plain hello world skill"
         elif param == "triggers":
             return "say hello"
-        return "note unavalible"
+        return "note unavailable"
 
 
 class Cerebellum:
@@ -288,9 +288,9 @@ class Fusion:
             if not self.ceraArr[i].isActive:
                 continue
             self._result = self.ceraArr[i].act(ear, skin, eye)
-            self.ceraArr[i].advanceInAlg()
             self._emot = self.ceraArr[i].getEmot()
-            self.ceraArr[i].deActivateAlg()  # deactivation if Mutatable.algkillswitch = true
+            self.ceraArr[i].deActivateAlg()  # check the part that just ran
+            self.ceraArr[i].advanceInAlg()  # then move on
             return self._result
         self._emot = ""
         return self._result
@@ -574,4 +574,4 @@ class DiSysOut(Skill):
             return "prints to console"
         elif param == "triggers":
             return "automatic for any input"
-        return "note unavalible"
+        return "note unavailable"
