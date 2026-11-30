@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 
 public class AbsDictionaryDB
@@ -13,12 +14,17 @@ public class AbsDictionaryDB
         // Override me
         return "null";
     }
+
+    public virtual void Clear()
+    {
+        // Complete data deletion (override me)
+    }
 }
 
 // One part of an algorithm
 public abstract class AlgPart
 {
-    public bool algKillSwitch = false;
+    public bool AlgKillSwitch = false;
     protected string _customName;
 
     protected AlgPart()
@@ -30,7 +36,7 @@ public abstract class AlgPart
     public abstract bool Completed();
 
     public void SetName(string name) => _customName = name;
-    public string MyName() => _customName;
+    public virtual string MyName() => _customName;
 }
 
 public class APVerbatim : AlgPart
@@ -103,7 +109,7 @@ public class Neuron
             _defcons[priority].Add(alg);
     }
 
-    public Algorithm? GetAlg(int defcon)
+    public Algorithm GetAlg(int defcon)
     {
         if (_defcons[defcon].Count > 0)
         {
@@ -117,8 +123,8 @@ public class Neuron
 
 public class Skill
 {
-    protected Kokoro? _kokoro;
-    protected Algorithm? _outAlg;
+    protected Kokoro _kokoro;
+    protected Algorithm _outAlg;
     protected int _outpAlgPriority = -1;
     protected int _skillType = 1;   // 1: regular, 2: continuous
     protected int _skillLobe = 1;   // 1: logical, 2: hardware, 3: ear, 4: skin, 5: eye
@@ -136,11 +142,18 @@ public class Skill
     }
 
     public virtual void SetKokoro(Kokoro kokoro) => _kokoro = kokoro;
-    public Kokoro? GetKokoro() => _kokoro;
+    public Kokoro GetKokoro() => _kokoro;
 
-    public Algorithm? GetOutAlg() => _outAlg;
+    public Algorithm GetOutAlg() => _outAlg;
     public void SetOutAlg(Algorithm alg) => _outAlg = alg;
     public void SetOutAlgPriority(int priority) => _outpAlgPriority = priority;
+
+    // priority 1->5, 1 is the highest
+    public void SetOutAlg(Algorithm alg, int priority)
+    {
+        _outAlg = alg;
+        _outpAlgPriority = priority;
+    }
 
     public void SetVerbatimAlg(int priority, params string[] sayThis)
     {
@@ -185,7 +198,7 @@ public class Skill
     public virtual void Manifest() { }
     public virtual void Ghost() { }
     public virtual string SkillNotes(string param) => "notes unknown";
-    public string SkillName => GetType().Name;
+    public virtual string SkillName => GetType().Name;
 }
 
 public class DiHelloWorld : Skill
@@ -209,7 +222,7 @@ public class Cerebellum
     private int _fin;
     private int _at;
     private bool _incrementAt;
-    private Algorithm? _alg;
+    private Algorithm _alg;
     public bool IsActive { get; private set; } = false;
     private string _emot = "";
 
@@ -229,7 +242,7 @@ public class Cerebellum
 
     public void SetAlgorithm(Algorithm algorithm)
     {
-        if (!IsActive && algorithm.GetAlgParts != null)
+        if (!IsActive && algorithm.GetSize() > 0)
         {
             _alg = algorithm;
             _at = 0;
@@ -256,7 +269,7 @@ public class Cerebellum
     public void DeActivateAlg()
     {
         if (IsActive && _alg != null)
-            IsActive = IsActive && !_alg.GetAlgParts[_at].algKillSwitch;
+            IsActive = IsActive && !_alg.GetAlgParts[_at].AlgKillSwitch;
     }
 }
 
@@ -295,9 +308,9 @@ public class Fusion
         {
             if (!_ceraArr[i].IsActive) continue;
             _result = _ceraArr[i].Act(ear, skin, eye);
-            _ceraArr[i].AdvanceInAlg();
             _emot = _ceraArr[i].GetEmot();
-            _ceraArr[i].DeActivateAlg();
+            _ceraArr[i].DeActivateAlg(); // check the part that just ran
+            _ceraArr[i].AdvanceInAlg();  // then move on
             return _result;
         }
         _emot = "";
@@ -307,13 +320,13 @@ public class Fusion
 
 public class Lobe
 {
-    protected List<Skill> dClasses = new();
+    protected List<Skill> _dClasses = new();
     private readonly Fusion _fusion = new();
     private readonly Neuron _neuron = new();
     protected Kokoro _kokoro = new Kokoro(new AbsDictionaryDB());
     private bool _isThinking = false;
     public bool AlgTriggered { get; private set; } = false;
-    protected List<Skill> ctsSkills = new();
+    protected List<Skill> _ctsSkills = new();
 
     public void SetDatabase(AbsDictionaryDB db) => _kokoro.GrimoireMemento = db;
 
@@ -322,7 +335,7 @@ public class Lobe
         if (_isThinking) return;
         skill.SetSkillType(1);
         skill.SetKokoro(_kokoro);
-        dClasses.Add(skill);
+        _dClasses.Add(skill);
         skill.Manifest();
     }
 
@@ -331,22 +344,22 @@ public class Lobe
         if (_isThinking) return;
         skill.SetSkillType(2);
         skill.SetKokoro(_kokoro);
-        ctsSkills.Add(skill);
+        _ctsSkills.Add(skill);
         skill.Manifest();
     }
 
     public void ClearRegularSkills()
     {
         if (_isThinking) return;
-        foreach (var skill in dClasses) skill.Ghost();
-        dClasses.Clear();
+        for (int i = 0; i < _dClasses.Count; i++) _dClasses[i].Ghost();
+        _dClasses.Clear();
     }
 
     public void ClearContinuousSkills()
     {
         if (_isThinking) return;
-        foreach (var skill in ctsSkills) skill.Ghost();
-        ctsSkills.Clear();
+        for (int i = 0; i < _ctsSkills.Count; i++) _ctsSkills[i].Ghost();
+        _ctsSkills.Clear();
     }
 
     public void ClearAllSkills()
@@ -355,17 +368,22 @@ public class Lobe
         ClearContinuousSkills();
     }
 
+    public void AddSkills(params Skill[] skills)
+    {
+        foreach (var skill in skills) AddSkill(skill);
+    }
+
     public void RemoveLogicalSkill(Skill skill)
     {
-        if (_isThinking || !dClasses.Contains(skill)) return;
-        dClasses.Remove(skill);
+        if (_isThinking || !_dClasses.Contains(skill)) return;
+        _dClasses.Remove(skill);
         skill.Ghost();
     }
 
     public void RemoveContinuousSkill(Skill skill)
     {
-        if (_isThinking || !ctsSkills.Contains(skill)) return;
-        ctsSkills.Remove(skill);
+        if (_isThinking || !_ctsSkills.Contains(skill)) return;
+        _ctsSkills.Remove(skill);
         skill.Ghost();
     }
 
@@ -377,15 +395,15 @@ public class Lobe
             RemoveContinuousSkill(skill);
     }
 
-    public bool ContainsSkill(Skill skill) => dClasses.Contains(skill);
+    public bool ContainsSkill(Skill skill) => _dClasses.Contains(skill) || _ctsSkills.Contains(skill);
 
     public string Think(string ear, string skin, string eye)
     {
         AlgTriggered = false;
         _isThinking = true;
-        foreach (var dCls in dClasses)
+        foreach (var dCls in _dClasses)
             InOut(dCls, ear, skin, eye);
-        foreach (var dCls2 in ctsSkills)
+        foreach (var dCls2 in _ctsSkills)
         {
             if (AlgTriggered) break;
             InOut(dCls2, ear, skin, eye);
@@ -411,15 +429,15 @@ public class Lobe
     public List<string> GetSkillList()
     {
         var result = new List<string>();
-        foreach (var skill in dClasses)
+        foreach (var skill in _dClasses)
             result.Add(skill.GetType().Name);
         return result;
     }
 
     public List<Skill> GetFusedSkills()
     {
-        var all = new List<Skill>(dClasses);
-        all.AddRange(ctsSkills);
+        var all = new List<Skill>(_dClasses);
+        all.AddRange(_ctsSkills);
         return all;
     }
 
@@ -454,12 +472,12 @@ public class Brain
             lobe.SetKokoro(kokoro);
     }
 
-    public double getTickInterval()
+    public double GetTickInterval()
     {
         return _tickInterval;
     }
 
-    public void setTickInterval(double tickInterval)
+    public void SetTickInterval(double tickInterval)
     {
         if (tickInterval > 0)
         {
@@ -500,6 +518,19 @@ public class Brain
             case 3: Ear.RemoveSkill(skill); break;
             case 4: Skin.RemoveSkill(skill); break;
             case 5: Eye.RemoveSkill(skill); break;
+        }
+    }
+
+    public bool ContainsSkill(Skill skill)
+    {
+        switch (skill.GetSkillLobe())
+        {
+            case 1: return LogicLobe.ContainsSkill(skill);
+            case 2: return HardwareLobe.ContainsSkill(skill);
+            case 3: return Ear.ContainsSkill(skill);
+            case 4: return Skin.ContainsSkill(skill);
+            case 5: return Eye.ContainsSkill(skill);
+            default: return false;
         }
     }
 
