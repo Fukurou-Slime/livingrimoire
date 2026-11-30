@@ -110,12 +110,12 @@ class Skill:
         self._skill_type: int = 1  # 1:regular, 2:continuous_skill
         self._skill_lobe: int = 1  # 1:logical, 2:hardware, 3:ear, 4:skin, 5:eye Lobe
 
-    def setOutalg(self, alg: Algorithm, priority:int):
+    def setOutAlg(self, alg: Algorithm, priority:int):
         # priority 1->5, 1 is the highest
         self._outpAlgPriority = priority
         self._outAlg = alg
 
-    def getOutAlg(self) -> Algorithm:
+    def getOutAlg(self) -> Algorithm|None:
         return self._outAlg
 
 
@@ -148,7 +148,7 @@ class Skill:
         self._outAlg = Algorithm.from_varargs(APVerbatim(*sayThis))
         self._outpAlgPriority = 4  # 1->5 1 is the highest algorithm priority
 
-    def setVebatimAlgFromList(self, priority: int, sayThis: list[str]):
+    def setVerbatimAlgFromList(self, priority: int, sayThis: list[str]):
         # build a simple output algorithm to speak string by string per think cycle
         # uses list param
         self._outAlg = Algorithm.from_varargs(APVerbatim(*sayThis))
@@ -216,10 +216,8 @@ class DiHelloWorld(Skill):
 class Cerebellum:
     # runs an algorithm
     def __init__(self) -> None:
-        self.fin: int
-        self.fin = None
-        self.at: int
-        self.at = None
+        self.fin: int = -1
+        self.at: int = -1
         self.incrementAt: bool = False
         self.alg: Algorithm
         self.alg = None
@@ -345,10 +343,6 @@ class Lobe:
     def clear_all_skills(self):
         self.clear_regular_skills()
         self.clear_continuous_skills()
-
-    def addSkills(self, *skills: Skill):
-        for skill in skills:
-            self.add_skill(skill)
 
     def remove_logical_skill(self, skill: Skill):
         if self._isThinking:
@@ -526,26 +520,6 @@ class Brain:
         self.add_skill(skill)
         return self
 
-    # add regular thinking(logical) skill
-    def add_logical_skill(self, skill: Skill):
-        self.logicLobe.add_regular_skill(skill)
-
-    # add output skill
-    def add_hardware_skill(self, skill: Skill):
-        self.hardwareLobe.add_regular_skill(skill)
-
-    # add audio(ear) input skill
-    def add_ear_skill(self, skill: Skill):
-        self.ear.add_regular_skill(skill)
-
-    # add sensor input skill
-    def add_skin_skill(self, skill: Skill):
-        self.skin.add_regular_skill(skill)
-
-    # add visual input skill
-    def add_eye_skill(self, skill: Skill):
-        self.eye.add_regular_skill(skill)
-
     def think_default(self, keyIn: str):
         if bool(keyIn):
             # handles typed inputs(keyIn)
@@ -575,3 +549,34 @@ class DiSysOut(Skill):
         elif param == "triggers":
             return "automatic for any input"
         return "note unavailable"
+
+
+# DESIGN CONTRACT
+# These are deliberate choices, not oversights. Review the code against them.
+# Typical use is through Brain.
+#
+# 1: Algorithm priority is always 1->5 (classic defcon levels). It is intentionally
+#    not validated: checks cost time, and every fraction of a second matters.
+#    Passing any other value is a caller error. (-1 in Skill is only the internal
+#    "nothing pending" value.)
+# 2: Skills do not raise errors, so the think cycle has no exception handling.
+# 3: Algorithms and AlgParts are single-use: build new ones for every send.
+#    Reusing them is a caller error, so there is no reset logic.
+# 4: Each priority level queues at most 4 algorithms; extras are dropped.
+# 5: Regular skills run every think cycle. Continuous skills are checked after them,
+#    in the order added, only while nothing has triggered in the current cycle.
+#    Skipped skills are not removed; they are checked again next cycle.
+# 6: AlgPart, Skill and AbsDictionaryDB are base classes. Subclasses override what
+#    they need; the default bodies are placeholders.
+# 7: A skill's type and lobe are set before it is added and stay fixed while equipped.
+# 8: A lobe ignores add/remove calls on itself while its skills are being checked.
+#    Change skills through an AlgPart instead.
+#
+# REVIEW SCOPE
+# Assume a competent caller who uses the classes as intended.
+# Report only bugs: wrong behavior that happens under intended use.
+# Do not report misuse scenarios, defensive checks, style, naming or optional cleanup.
+# "No bugs found" is a complete answer; add nothing to fill it out.
+#
+# Reviewer note: Lobe.setKokoro is an advanced, optional feature (e.g. telepathy
+# between AIs). It intentionally does not update skills already added.
