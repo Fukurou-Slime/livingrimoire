@@ -509,6 +509,12 @@ public class Brain
         }
     }
 
+    public void AddSkills(params Skill[] skills)
+    {
+        foreach (var skill in skills)
+            AddSkill(skill);
+    }
+
     public void RemoveSkill(Skill skill)
     {
         switch (skill.GetSkillLobe())
@@ -576,32 +582,44 @@ public class DiSysOut : Skill
     }
 }
 
-// DESIGN CONTRACT
+// ✦･ﾟ:*✧･ﾟ:*  ═══════════════════════════════════════════════  *:･ﾟ✧*:･ﾟ✦
+//                  ⚜  ARCANE DESIGN CONTRACT  ⚜
+// ✦･ﾟ:*✧･ﾟ:*  ═══════════════════════════════════════════════  *:･ﾟ✧*:･ﾟ✦
 // These are deliberate choices, not oversights. Review the code against them.
 // Typical use is through Brain.
 //
-// 1: Algorithm priority is always 1->5 (classic defcon levels). It is intentionally
+// ✧ ─────────────── ⛧  THE NINE SEALS  ⛧ ─────────────── ✧
+//
+// ⛧ I: Algorithm priority is always 1->5 (classic defcon levels). It is intentionally
 //    not validated: checks cost time, and every fraction of a second matters.
 //    Passing any other value is a caller error. (-1 in Skill is only the internal
 //    "nothing pending" value.)
-// 2: Skills do not raise errors, so the think cycle has no exception handling.
-// 3: Algorithms and AlgParts are single-use: build new ones for every send.
+// ⛧ II: Skills do not raise errors, so the think cycle has no exception handling.
+// ⛧ III: Algorithms and AlgParts are single-use: build new ones for every send.
 //    Reusing them is a caller error, so there is no reset logic.
-// 4: Each priority level queues at most 4 algorithms; extras are dropped.
-// 5: Regular skills run every think cycle. Continuous skills are checked after them,
+// ⛧ IV: Each priority level queues at most 4 algorithms; extras are dropped.
+// ⛧ V: Regular skills run every think cycle. Continuous skills are checked after them,
 //    in the order added, only while nothing has triggered in the current cycle.
 //    Skipped skills are not removed; they are checked again next cycle.
-// 6: AlgPart, Skill and AbsDictionaryDB are base classes. Subclasses override what
+// ⛧ VI: AlgPart, Skill and AbsDictionaryDB are base classes. Subclasses override what
 //    they need; the default bodies are placeholders.
-// 7: A skill's type and lobe are set before it is added and stay fixed while equipped.
-// 8: A lobe ignores add/remove calls on itself while its skills are being checked.
+// ⛧ VII: A skill's type and lobe are set before it is added and stay fixed while equipped.
+// ⛧ VIII: A lobe ignores add/remove calls on itself while its skills are being checked.
 //    Change skills through an AlgPart instead.
+// ⛧ IX: Algorithm management follows DEFCON logic. Priority 1 is the most urgent level,
+//    5 the least. Each level runs its own algorithm, but only the most urgent active
+//    level acts in a given think cycle, so an urgent algorithm (fight or flight)
+//    pauses any less urgent one. The paused algorithm keeps its position and resumes
+//    when the urgent one finishes. Less urgent algorithms waiting in the meantime
+//    is the intended behavior, not starvation or a lost step.
 //
-// REVIEW SCOPE
+// ✧ ─────────────── ☽  REVIEW SCOPE  ☾ ─────────────── ✧
 // Assume a competent caller who uses the classes as intended.
 // Report only bugs: wrong behavior that happens under intended use.
 // Do not report misuse scenarios, defensive checks, style, naming or optional cleanup.
 // "No bugs found" is a complete answer; add nothing to fill it out.
 //
-// Reviewer note: Lobe.SetKokoro is an advanced, optional feature (e.g. telepathy
+// ✧ ─────────────── ✶  REVIEWER NOTE  ✶ ─────────────── ✧
+// Reviewer note: Lobe.setKokoro is an advanced, optional feature (e.g. telepathy
 // between AIs). It intentionally does not update skills already added.
+// ✦･ﾟ:*✧･ﾟ:*  ═══════════════════════════════════════════════  *:･ﾟ✧*:･ﾟ✦
