@@ -1,5 +1,4 @@
 from __future__ import annotations
-from datetime import datetime
 from typing import Optional
 
 from LivinGrimoirePacket.LivinGrimoire import *
@@ -1860,12 +1859,12 @@ class TrueSprinkler:
         n = max(0, min(self.count, end - start))          # can't sample more slots than exist in the window
         self._slots = set(random.sample(range(start, end), n))
 
-    def check(self, now: datetime = None) -> bool:
+    def check(self, now: datetime.datetime = None) -> bool:
         """
         Call this periodically (e.g. once a minute). Returns True exactly once
         per rolled minute, if `now` falls on one.
         """
-        now = now or datetime.now()
+        now = now or datetime.datetime.now()
         m = now.hour * 60 + now.minute                    # current minute-of-day
         today = now.date()
 

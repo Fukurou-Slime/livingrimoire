@@ -11,8 +11,8 @@ using System.Linq;
 // ║ 2. UTILITY                                                             ║
 // ║ 3. TRIGGERS                                                            ║
 // ║ 4. SPECIAL SKILLS DEPENDENCIES                                         ║
-// ║ 5. SPEECH ENGINES                                                      ║
-// ║ 6. OUTPUT MANAGEMENT                                                   ║
+// ║ 5. OUTPUT MANAGEMENT                                                   ║
+// ║ 6. STATE MANAGEMENT                                                    ║
 // ║ 7. LEARNABILITY                                                        ║
 // ║ 8. MISCELLANEOUS                                                       ║
 // ║ 9. UNDER USE                                                           ║
@@ -28,6 +28,8 @@ using System.Linq;
 // - AXFunnel
 // - AXLMorseCode
 // - AXNeuroSama
+// - AXLHousing
+// - AXLNeuroSama
 // - AXStringSplit
 // - PhraseInflector
 
@@ -36,15 +38,18 @@ using System.Linq;
 // └────────────────────────────┘
 // - TimeUtils
 // - LGPointInt
+// - distance (function)
 // - LGPointFloat
 // - enumRegexGrimoire
 // - RegexUtil
 // - CityMap
 // - CityMapWithPublicTransport
+// - StopWatch
 
 // ┌────────────────────────────┐
 // │ 🎯 TRIGGERS                │
 // └────────────────────────────┘
+// - MonthlyTrigger
 // - CodeParser
 // - TimeGate
 // - LGFIFO
@@ -58,17 +63,22 @@ using System.Linq;
 // - AXInputWaiter
 // - LGTypeConverter
 // - DrawRnd
+// - DrawRndDigits
 // - AXPassword
 // - TrgTime
 // - Cron
 // - AXStandBy
 // - Cycler
-// - OnOffSwitch
 // - TimeAccumulator
 // - KeyWords
 // - QuestionChecker
 // - TrgMinute
 // - TrgEveryNMinutes
+// - OncePerDayGateV0
+// - EveningGate
+// - SimilarityScorer
+// - TrueSprinkler
+// - DailyEngager
 
 // ┌──────────────────────────────────────────────┐
 // │ 🧪 SPECIAL SKILLS DEPENDENCIES               │
@@ -84,24 +94,10 @@ using System.Linq;
 // - Responder
 
 // ┌────────────────────────────┐
-// │ 🗣️ SPEECH ENGINES          │
-// └────────────────────────────┘
-// - ChatBot
-// - ElizaDeducer
-// - PhraseMatcher
-// - ElizaDeducerInitializer (ElizaDeducer)
-// - ElizaDBWrapper
-// - RailBot
-// - EventChat
-// - AXFunnelResponder
-// - TrgParrot
-
-// ┌────────────────────────────┐
 // │ 🎛️ OUTPUT MANAGEMENT       │
 // └────────────────────────────┘
 // - LimUniqueResponder
 // - WeightedResponder
-// - EventChatV2
 // - PercentDripper
 // - AXTimeContextResponder
 // - Magic8Ball
@@ -110,14 +106,8 @@ using System.Linq;
 // ┌────────────────────────────┐
 // │ 🧩 STATE MANAGEMENT        │
 // └────────────────────────────┘
-// - Prompt
-// - AXPrompt
-// - AXMachineCode
 // - ButtonEngager
-// - AXShoutOut
-// - AXHandshake
 // - Differ
-// - ChangeDetector
 
 // ┌────────────────────────────┐
 // │ 🧠 LEARNABILITY            │
@@ -134,9 +124,25 @@ using System.Linq;
 // - CombinatoricalUtils
 // - AXNightRider
 
+// ┌────────────────────────────┐
+// │ 🚧 UNDER USE               │
+// └────────────────────────────┘
+// - DeepCopier
+// - enumTimes
+// - EmoDetectorCurious
+// - EmoDetectorHappy
+// - EmoDetectorStressed
+// - Map
+// - OutputDripper
+// - getOrDefault (function)
+// - DBAntiGlitch
+// - Sarcophagus
+
+
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║                            STRING CONVERTERS                           ║
 // ╚════════════════════════════════════════════════════════════════════════╝
+#region STRING CONVERTERS
 
 public class AXFunnel
 {
@@ -260,6 +266,28 @@ public class AXNeuroSama
         return output;
     }
 }
+public class AXLHousing
+{
+    public virtual string Decorate(string str1)
+    {
+        // override me
+        return string.Empty;
+    }
+}
+public class AXLNeuroSama : AXLHousing
+{
+    private AXNeuroSama _nyaa;
+
+    public AXLNeuroSama()
+    {
+        _nyaa = new AXNeuroSama(3);
+    }
+
+    public override string Decorate(string str1)
+    {
+        return _nyaa.Decorate(str1);
+    }
+}
 public class AXStringSplit
 {
     // May be used to prepare data before saving or after loading
@@ -357,508 +385,13 @@ public class PhraseInflector
         return string.Join(" ", result);
     }
 }
+
+#endregion
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║                               UTILITY                                  ║
 // ╚════════════════════════════════════════════════════════════════════════╝
+#region UTILITY
 
-public class LGPointInt
-{
-    public int X;
-    public int Y;
-
-    public LGPointInt(int xInit, int yInit)
-    {
-        X = xInit;
-        Y = yInit;
-    }
-
-    public void Shift(int xOffset, int yOffset)
-    {
-        X += xOffset;
-        Y += yOffset;
-    }
-
-    public void SetPosition(int newX, int newY)
-    {
-        X = newX;
-        Y = newY;
-    }
-
-    public void Reset()
-    {
-        X = 0;
-        Y = 0;
-    }
-
-    public override string ToString()
-    {
-        return $"Point({X},{Y})";
-    }
-
-    public double CalculateDistance(LGPointInt pointA, LGPointInt pointB)
-    {
-        double dx = pointA.X - pointB.X;
-        double dy = pointA.Y - pointB.Y;
-        return Math.Sqrt(dx * dx + dy * dy);
-    }
-}
-public class LGPointFloat
-{
-    public double X;
-    public double Y;
-
-    public LGPointFloat(double xInit, double yInit)
-    {
-        X = xInit;
-        Y = yInit;
-    }
-
-    public void Shift(double xOffset, double yOffset)
-    {
-        X += xOffset;
-        Y += yOffset;
-    }
-
-    public override string ToString()
-    {
-        return $"Point({X},{Y})";
-    }
-
-    public static double CalculateDistance(LGPointFloat pointA, LGPointFloat pointB)
-    {
-        double dx = pointA.X - pointB.X;
-        double dy = pointA.Y - pointB.Y;
-        return Math.Sqrt(dx * dx + dy * dy);
-    }
-}
-
-public enum EnumRegexGrimoire
-{
-    email,
-    timeStamp,
-    int_type,
-    double_num,
-    repeatedWord,
-    phone,
-    trackingID,
-    IPV4,
-    domain,
-    number,
-    secondlessTimeStamp,
-    date_stamp,
-    fullDate,
-    simpleTimeStamp
-}
-public class RegexUtil
-{
-    public static Dictionary<EnumRegexGrimoire, string> regexDictionary = new Dictionary<EnumRegexGrimoire, string>();
-
-    public RegexUtil()
-    {
-        regexDictionary.Add(EnumRegexGrimoire.email, @"[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,6}");
-        regexDictionary.Add(EnumRegexGrimoire.timeStamp, "[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}");
-        regexDictionary.Add(EnumRegexGrimoire.simpleTimeStamp, "[0-9]{1,2}:[0-9]{1,2}");
-        regexDictionary.Add(EnumRegexGrimoire.secondlessTimeStamp, "[0-9]{1,2}:[0-9]{1,2}");
-        regexDictionary.Add(EnumRegexGrimoire.fullDate, "[0-9]{1,4}/[0-9]{1,2}/[0-9]{1,2} [0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}");
-        regexDictionary.Add(EnumRegexGrimoire.date_stamp, "[0-9]{1,4}/[0-9]{1,2}/[0-9]{1,2}");
-        regexDictionary.Add(EnumRegexGrimoire.double_num, "[-+]?[0-9]*[.,][0-9]*");
-        regexDictionary.Add(EnumRegexGrimoire.int_type, "[-+]?[0-9]{1,13}");
-        regexDictionary.Add(EnumRegexGrimoire.repeatedWord, "\\b([\\w\\s']+) \\1\\b");
-        regexDictionary.Add(EnumRegexGrimoire.phone, "[0]\\d{9}");
-        regexDictionary.Add(EnumRegexGrimoire.trackingID, "[A-Z]{2}[0-9]{9}[A-Z]{2}");
-        regexDictionary.Add(EnumRegexGrimoire.IPV4, "([0-9]{1,3}\\.){3}[0-9]{1,3}");
-        regexDictionary.Add(EnumRegexGrimoire.domain, "[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}");
-        regexDictionary.Add(EnumRegexGrimoire.number, "\\d+(\\.\\d+)?");
-
-    }
-
-    public static string ExtractRegex(string regexStr, string ear)
-    {
-        Regex regex = new Regex(regexStr);
-        Match match = regex.Match(ear);
-
-        if (match.Success)
-        {
-            return match.Value;
-        }
-        else
-        {
-            return string.Empty;
-        }
-    }
-
-    public static string ExtractRegex(EnumRegexGrimoire regexStr, string ear)
-    {
-        Regex regex = new Regex(regexDictionary[regexStr]);
-        Match match = regex.Match(ear);
-
-        if (match.Success)
-        {
-            return match.Value;
-        }
-        else
-        {
-            return string.Empty;
-        }
-    }
-    public static List<string> ExtractAllRegexes(string pattern, string input)
-    {
-        var results = new List<string>();
-
-        if (string.IsNullOrEmpty(input) || string.IsNullOrEmpty(pattern))
-        {
-            return results;
-        }
-
-        // JUST DO IT. Regex.Matches returns empty collection for invalid patterns
-        var matches = Regex.Matches(input, pattern);
-
-        foreach (Match match in matches)
-        {
-            results.Add(match.Value);
-        }
-
-        return results;
-    }
-
-}
-public class CityMap
-{
-    private Dictionary<string, List<string>> _streets;
-    private int _n;
-    private string _lastInput;
-
-    public CityMap(int n)
-    {
-        _streets = new Dictionary<string, List<string>>();
-        _n = n;
-        _lastInput = "standby";
-    }
-
-    public void AddStreet(string currentStreet, string newStreet)
-    {
-        if (!_streets.ContainsKey(currentStreet))
-        {
-            _streets[currentStreet] = new List<string>();
-        }
-        if (string.IsNullOrEmpty(newStreet))
-        {
-            return;
-        }
-        if (!_streets.ContainsKey(newStreet))
-        {
-            _streets[newStreet] = new List<string>();
-        }
-
-        if (!_streets[currentStreet].Contains(newStreet))
-        {
-            _streets[currentStreet].Add(newStreet);
-            if (_streets[currentStreet].Count > _n)
-            {
-                _streets[currentStreet].RemoveAt(0);
-            }
-        }
-
-        if (!_streets[newStreet].Contains(currentStreet))
-        {
-            _streets[newStreet].Add(currentStreet);
-            if (_streets[newStreet].Count > _n)
-            {
-                _streets[newStreet].RemoveAt(0);
-            }
-        }
-    }
-
-    public void AddStreetsFromString(string currentStreet, string streetsString)
-    {
-        foreach (var street in streetsString.Split('_'))
-        {
-            AddStreet(currentStreet, street);
-        }
-    }
-
-    public void Learn(string input)
-    {
-        if (input == _lastInput)
-        {
-            return;
-        }
-        AddStreet(_lastInput, input);
-        _lastInput = input;
-    }
-
-    public List<string> FindPath(string start, string goal, string avoid, int maxLength = 4)
-    {
-        if (!_streets.ContainsKey(start))
-        {
-            return new List<string>();
-        }
-
-        var queue = new Queue<(string, List<string>)>();
-        queue.Enqueue((start, new List<string> { start }));
-        var visited = new HashSet<string> { start };
-
-        while (queue.Count > 0)
-        {
-            var currentTuple = queue.Dequeue();
-            var current = currentTuple.Item1;
-            var path = currentTuple.Item2;
-
-            if (path.Count > maxLength)
-            {
-                return new List<string>();
-            }
-            if (current == goal)
-            {
-                return path;
-            }
-
-            foreach (var neighbor in _streets[current])
-            {
-                if (!visited.Contains(neighbor) && neighbor != avoid)
-                {
-                    var newPath = new List<string>(path);
-                    newPath.Add(neighbor);
-                    queue.Enqueue((neighbor, newPath));
-                    visited.Add(neighbor);
-                }
-            }
-        }
-
-        return new List<string>();
-    }
-
-    public string GetRandomStreet(string current)
-    {
-        if (!_streets.ContainsKey(current) || _streets[current].Count == 0)
-        {
-            return string.Empty;
-        }
-        var random = new Random();
-        return _streets[current][random.Next(_streets[current].Count)];
-    }
-
-    public string GetStreetsString(string street)
-    {
-        if (!_streets.ContainsKey(street) || _streets[street].Count == 0)
-        {
-            return string.Empty;
-        }
-        return string.Join("_", _streets[street]);
-    }
-
-    public string GetFirstStreet(string current)
-    {
-        if (!_streets.ContainsKey(current) || _streets[current].Count == 0)
-        {
-            return string.Empty;
-        }
-        return _streets[current][0];
-    }
-
-    public static CityMap CreateCityMapFromPath(List<string> path)
-    {
-        var newMap = new CityMap(1);
-        for (int i = 0; i < path.Count - 1; i++)
-        {
-            newMap.AddStreet(path[i], path[i + 1]);
-        }
-        return newMap;
-    }
-
-    public List<string> FindPathWithMust(string start, string goal, string must, int maxLength = 4)
-    {
-        if (!_streets.ContainsKey(start) || !_streets.ContainsKey(must) || !_streets.ContainsKey(goal))
-        {
-            return new List<string>();
-        }
-
-        var toMust = FindPath(start, must, "", maxLength);
-        if (toMust.Count == 0)
-        {
-            return new List<string>();
-        }
-
-        var fromMust = FindPath(must, goal, "", maxLength);
-        if (fromMust.Count == 0)
-        {
-            return new List<string>();
-        }
-
-        var result = new List<string>(toMust);
-        result.AddRange(fromMust.GetRange(1, fromMust.Count - 1));
-        return result;
-    }
-}
-public class CityMapWithPublicTransport
-{
-    private Dictionary<string, List<string>> _streets;
-    private Dictionary<string, List<string>> _transportLines;
-    private int _n;
-    private string _lastInput;
-
-    public CityMapWithPublicTransport(int n)
-    {
-        _streets = new Dictionary<string, List<string>>();
-        _transportLines = new Dictionary<string, List<string>>();
-        _n = n;
-        _lastInput = "standby";
-    }
-
-    public void AddStreet(string current, string @new)
-    {
-        if (!_streets.ContainsKey(current))
-        {
-            _streets[current] = new List<string>();
-        }
-        if (!_streets.ContainsKey(@new))
-        {
-            _streets[@new] = new List<string>();
-        }
-
-        if (!_streets[current].Contains(@new))
-        {
-            _streets[current].Add(@new);
-            if (_streets[current].Count > _n)
-            {
-                _streets[current].RemoveAt(0);
-            }
-        }
-
-        if (!_streets[@new].Contains(current))
-        {
-            _streets[@new].Add(current);
-            if (_streets[@new].Count > _n)
-            {
-                _streets[@new].RemoveAt(0);
-            }
-        }
-    }
-
-    public void AddTransportLine(string line, List<string> stops)
-    {
-        _transportLines[line] = stops;
-        for (int i = 0; i < stops.Count - 1; i++)
-        {
-            AddStreet(stops[i], stops[i + 1]);
-        }
-    }
-
-    public void Learn(string input)
-    {
-        if (input == _lastInput)
-        {
-            return;
-        }
-        AddStreet(_lastInput, input);
-        _lastInput = input;
-    }
-
-    public List<string> FindPath(string start, string goal, string avoid = "", int maxLength = 4, bool useTransport = true)
-    {
-        if (!_streets.ContainsKey(start))
-        {
-            return new List<string>();
-        }
-
-        var queue = new Queue<(string, List<string>, string)>();
-        queue.Enqueue((start, new List<string> { start }, "walk"));
-        var visited = new HashSet<string> { start + "_walk" };
-
-        while (queue.Count > 0)
-        {
-            var currentTuple = queue.Dequeue();
-            var current = currentTuple.Item1;
-            var path = currentTuple.Item2;
-            var mode = currentTuple.Item3;
-
-            if (path.Count > maxLength)
-            {
-                continue;
-            }
-            if (current == goal)
-            {
-                return path;
-            }
-
-            foreach (var neighbor in _streets[current])
-            {
-                if (neighbor != avoid && !visited.Contains(neighbor + "_walk"))
-                {
-                    visited.Add(neighbor + "_walk");
-                    var newPath = new List<string>(path);
-                    newPath.Add(neighbor);
-                    queue.Enqueue((neighbor, newPath, "walk"));
-                }
-            }
-
-            if (useTransport)
-            {
-                foreach (var line in _transportLines.Keys)
-                {
-                    var stops = _transportLines[line];
-                    var idx = stops.IndexOf(current);
-                    if (idx == -1)
-                    {
-                        continue;
-                    }
-
-                    if (idx + 1 < stops.Count)
-                    {
-                        var next = stops[idx + 1];
-                        if (!visited.Contains(next + "_" + line))
-                        {
-                            visited.Add(next + "_" + line);
-                            var newPath = new List<string>(path);
-                            newPath.Add(next);
-                            queue.Enqueue((next, newPath, line));
-                        }
-                    }
-
-                    if (idx > 0)
-                    {
-                        var prev = stops[idx - 1];
-                        if (!visited.Contains(prev + "_" + line))
-                        {
-                            visited.Add(prev + "_" + line);
-                            var newPath = new List<string>(path);
-                            newPath.Add(prev);
-                            queue.Enqueue((prev, newPath, line));
-                        }
-                    }
-                }
-            }
-        }
-
-        return new List<string>();
-    }
-}
-
-// ╔════════════════════════════════════════════════════════════════════════╗
-// ║                               TRIGGERS                                 ║
-// ╚════════════════════════════════════════════════════════════════════════╝
-
-public class CodeParser
-{
-    public static int ExtractCodeNumber(string s)
-    {
-        string pattern = "^code (\\d+)$";
-        var regex = new Regex(pattern, RegexOptions.None);
-        var match = regex.Match(s);
-
-        if (match.Success && match.Groups.Count > 1)
-        {
-            string numberString = match.Groups[1].Value;
-            int number;
-            if (int.TryParse(numberString, out number))
-            {
-                return number;
-            }
-        }
-
-        return -1;
-    }
-}
 public class TimeUtils
 {
     public static string GetCurrentTimeStamp()
@@ -1331,6 +864,683 @@ public class TimeUtils
         return FindDay(1, dayOfMonth, nextYear + 1);
     }
 
+}
+public class LGPointInt
+{
+    public int X;
+    public int Y;
+
+    public LGPointInt(int xInit, int yInit)
+    {
+        X = xInit;
+        Y = yInit;
+    }
+
+    public void Shift(int xOffset, int yOffset)
+    {
+        X += xOffset;
+        Y += yOffset;
+    }
+
+    public void SetPosition(int newX, int newY)
+    {
+        X = newX;
+        Y = newY;
+    }
+
+    public void Reset()
+    {
+        X = 0;
+        Y = 0;
+    }
+
+    public override string ToString()
+    {
+        return $"Point({X},{Y})";
+    }
+
+    // distance (function): C# has no free functions, so the python
+    // module level distance(a, b) lives here as CalculateDistance
+    public double CalculateDistance(LGPointInt pointA, LGPointInt pointB)
+    {
+        double dx = pointA.X - pointB.X;
+        double dy = pointA.Y - pointB.Y;
+        return Math.Sqrt(dx * dx + dy * dy);
+    }
+}
+public class LGPointFloat
+{
+    public double X;
+    public double Y;
+
+    public LGPointFloat(double xInit, double yInit)
+    {
+        X = xInit;
+        Y = yInit;
+    }
+
+    public void Shift(double xOffset, double yOffset)
+    {
+        X += xOffset;
+        Y += yOffset;
+    }
+
+    public override string ToString()
+    {
+        return $"Point({X},{Y})";
+    }
+
+    public static double CalculateDistance(LGPointFloat pointA, LGPointFloat pointB)
+    {
+        double dx = pointA.X - pointB.X;
+        double dy = pointA.Y - pointB.Y;
+        return Math.Sqrt(dx * dx + dy * dy);
+    }
+}
+
+public enum EnumRegexGrimoire
+{
+    email,
+    timeStamp,
+    int_type,
+    double_num,
+    repeatedWord,
+    phone,
+    trackingID,
+    IPV4,
+    domain,
+    number,
+    secondlessTimeStamp,
+    date_stamp,
+    fullDate,
+    simpleTimeStamp,
+    duplicatWord,
+    firstWord,
+    lastWord,
+    surname,
+    realNumber,
+    numberStripper
+}
+// returns expression of type theRegex from the string str2Check
+public class RegexUtil
+{
+    public static Dictionary<EnumRegexGrimoire, string> regexDictionary = new Dictionary<EnumRegexGrimoire, string>
+    {
+        { EnumRegexGrimoire.email, "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}" },
+        { EnumRegexGrimoire.timeStamp, "[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}" },
+        { EnumRegexGrimoire.simpleTimeStamp, "[0-9]{1,2}:[0-9]{1,2}" },
+        { EnumRegexGrimoire.int_type, "[-+]?[0-9]{1,13}" },
+        { EnumRegexGrimoire.double_num, "[-+]?[0-9]*[.,][0-9]*" },
+        { EnumRegexGrimoire.repeatedWord, "\\b([\\w\\s']+) \\1\\b" },
+        { EnumRegexGrimoire.phone, "[0]\\d{9}" },
+        { EnumRegexGrimoire.trackingID, "[A-Z]{2}[0-9]{9}[A-Z]{2}" },
+        { EnumRegexGrimoire.IPV4, "([0-9]{1,3}\\.){3}[0-9]{1,3}" },
+        { EnumRegexGrimoire.domain, "[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}" },
+        { EnumRegexGrimoire.number, "\\d+(\\.\\d+)?" },
+        { EnumRegexGrimoire.secondlessTimeStamp, "[0-9]{1,2}:[0-9]{1,2}" },
+        { EnumRegexGrimoire.date_stamp, "[0-9]{1,4}/[0-9]{1,2}/[0-9]{1,2}" },
+        { EnumRegexGrimoire.fullDate, "[0-9]{1,4}/[0-9]{1,2}/[0-9]{1,2} [0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}" },
+        { EnumRegexGrimoire.duplicatWord, "\\b(\\w+)\\b(?=.*\\b\\1\\b)" },
+        { EnumRegexGrimoire.firstWord, "^\\w+" },
+        { EnumRegexGrimoire.lastWord, "\\w+$" },
+        { EnumRegexGrimoire.surname, "\\s+[^\\s]+" },
+        { EnumRegexGrimoire.realNumber, "[-+]?[0-9]*[.,][0-9]*" }, // -30.77 / 40.05
+        { EnumRegexGrimoire.numberStripper, "[^\\d]+" }
+    };
+
+    public RegexUtil()
+    {
+        // kept so existing "new RegexUtil()" calls still compile; nothing to set up
+    }
+
+    public static string ExtractRegex(string theRegex, string str2Check)
+    {
+        Match match = Regex.Match(str2Check, theRegex);
+        if (match.Success)
+        {
+            return match.Value.Trim();
+        }
+        return string.Empty;
+    }
+
+    public static string ExtractRegex(EnumRegexGrimoire theRegex, string str2Check)
+    {
+        // overload kept for existing C# code
+        return ExtractEnumRegex(theRegex, str2Check);
+    }
+
+    public static string ExtractEnumRegex(EnumRegexGrimoire theRegex, string str2Check)
+    {
+        // example usage:
+        // RegexUtil.ExtractEnumRegex(EnumRegexGrimoire.domain, "the site is creamedcorn.com ok?")
+        return ExtractRegex(regexDictionary[theRegex], str2Check);
+    }
+
+    public static List<string> ExtractAllRegexes(string theRegex, string str2Check)
+    {
+        // return a list of all matches
+        var results = new List<string>();
+        if (string.IsNullOrEmpty(str2Check) || string.IsNullOrEmpty(theRegex))
+        {
+            return results;
+        }
+        foreach (Match match in Regex.Matches(str2Check, theRegex))
+        {
+            results.Add(match.Value);
+        }
+        return results;
+    }
+
+    public static List<string> ExtractAllEnumRegexes(EnumRegexGrimoire theRegex, string str2Check)
+    {
+        // return a list of all matches
+        return ExtractAllRegexes(regexDictionary[theRegex], str2Check);
+    }
+
+    public static LGPointInt PointRegex(string str2Check)
+    {
+        // "Point(3,5)" -> LGPointInt(3, 5)
+        // 1st number found is X, 2nd number found is Y (0 if missing)
+        MatchCollection matches = Regex.Matches(str2Check, "[-+]?[0-9]{1,13}");
+        int x = 0;
+        int y = 0;
+        if (matches.Count > 0)
+        {
+            int.TryParse(matches[0].Value, out x);
+        }
+        if (matches.Count > 1)
+        {
+            int.TryParse(matches[1].Value, out y);
+        }
+        return new LGPointInt(x, y);
+    }
+
+    public static string AfterWord(string word, string str2Check)
+    {
+        // returns the text that comes after word
+        Match match = Regex.Match(str2Check, "(?<=" + word + ")(.*)");
+        if (match.Success)
+        {
+            return match.Value.Trim();
+        }
+        return string.Empty;
+    }
+}
+public class CityMap
+{
+    private Dictionary<string, List<string>> _streets;
+    private int _n;
+    private string _lastInput;
+
+    public CityMap(int n)
+    {
+        _streets = new Dictionary<string, List<string>>();
+        _n = n;
+        _lastInput = "standby";
+    }
+
+    public void AddStreet(string currentStreet, string newStreet)
+    {
+        if (!_streets.ContainsKey(currentStreet))
+        {
+            _streets[currentStreet] = new List<string>();
+        }
+        if (string.IsNullOrEmpty(newStreet))
+        {
+            return;
+        }
+        if (!_streets.ContainsKey(newStreet))
+        {
+            _streets[newStreet] = new List<string>();
+        }
+
+        if (!_streets[currentStreet].Contains(newStreet))
+        {
+            _streets[currentStreet].Add(newStreet);
+            if (_streets[currentStreet].Count > _n)
+            {
+                _streets[currentStreet].RemoveAt(0);
+            }
+        }
+
+        if (!_streets[newStreet].Contains(currentStreet))
+        {
+            _streets[newStreet].Add(currentStreet);
+            if (_streets[newStreet].Count > _n)
+            {
+                _streets[newStreet].RemoveAt(0);
+            }
+        }
+    }
+
+    public void AddStreetsFromString(string currentStreet, string streetsString)
+    {
+        foreach (var street in streetsString.Split('_'))
+        {
+            AddStreet(currentStreet, street);
+        }
+    }
+
+    public void Learn(string input)
+    {
+        if (input == _lastInput)
+        {
+            return;
+        }
+        AddStreet(_lastInput, input);
+        _lastInput = input;
+    }
+
+    public List<string> FindPath(string start, string goal, string avoid, int maxLength = 4)
+    {
+        if (!_streets.ContainsKey(start))
+        {
+            return new List<string>();
+        }
+
+        var queue = new Queue<(string, List<string>)>();
+        queue.Enqueue((start, new List<string> { start }));
+        var visited = new HashSet<string> { start };
+
+        while (queue.Count > 0)
+        {
+            var currentTuple = queue.Dequeue();
+            var current = currentTuple.Item1;
+            var path = currentTuple.Item2;
+
+            if (path.Count > maxLength)
+            {
+                return new List<string>();
+            }
+            if (current == goal)
+            {
+                return path;
+            }
+
+            foreach (var neighbor in _streets[current])
+            {
+                if (!visited.Contains(neighbor) && neighbor != avoid)
+                {
+                    var newPath = new List<string>(path);
+                    newPath.Add(neighbor);
+                    queue.Enqueue((neighbor, newPath));
+                    visited.Add(neighbor);
+                }
+            }
+        }
+
+        return new List<string>();
+    }
+
+    public string GetRandomStreet(string current)
+    {
+        if (!_streets.ContainsKey(current) || _streets[current].Count == 0)
+        {
+            return string.Empty;
+        }
+        var random = new Random();
+        return _streets[current][random.Next(_streets[current].Count)];
+    }
+
+    public string GetStreetsString(string street)
+    {
+        if (!_streets.ContainsKey(street) || _streets[street].Count == 0)
+        {
+            return string.Empty;
+        }
+        return string.Join("_", _streets[street]);
+    }
+
+    public string GetFirstStreet(string current)
+    {
+        if (!_streets.ContainsKey(current) || _streets[current].Count == 0)
+        {
+            return string.Empty;
+        }
+        return _streets[current][0];
+    }
+
+    public static CityMap CreateCityMapFromPath(List<string> path)
+    {
+        var newMap = new CityMap(1);
+        for (int i = 0; i < path.Count - 1; i++)
+        {
+            newMap.AddStreet(path[i], path[i + 1]);
+        }
+        return newMap;
+    }
+
+    public List<string> FindPathWithMust(string start, string goal, string must, int maxLength = 4)
+    {
+        if (!_streets.ContainsKey(start) || !_streets.ContainsKey(must) || !_streets.ContainsKey(goal))
+        {
+            return new List<string>();
+        }
+
+        var toMust = FindPath(start, must, "", maxLength);
+        if (toMust.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        var fromMust = FindPath(must, goal, "", maxLength);
+        if (fromMust.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        var result = new List<string>(toMust);
+        result.AddRange(fromMust.GetRange(1, fromMust.Count - 1));
+        return result;
+    }
+}
+public class CityMapWithPublicTransport
+{
+    private Dictionary<string, List<string>> _streets;
+    private Dictionary<string, List<string>> _transportLines;
+    private int _n;
+    private string _lastInput;
+
+    public CityMapWithPublicTransport(int n)
+    {
+        _streets = new Dictionary<string, List<string>>();
+        _transportLines = new Dictionary<string, List<string>>();
+        _n = n;
+        _lastInput = "standby";
+    }
+
+    public void AddStreet(string current, string @new)
+    {
+        if (!_streets.ContainsKey(current))
+        {
+            _streets[current] = new List<string>();
+        }
+        if (!_streets.ContainsKey(@new))
+        {
+            _streets[@new] = new List<string>();
+        }
+
+        if (!_streets[current].Contains(@new))
+        {
+            _streets[current].Add(@new);
+            if (_streets[current].Count > _n)
+            {
+                _streets[current].RemoveAt(0);
+            }
+        }
+
+        if (!_streets[@new].Contains(current))
+        {
+            _streets[@new].Add(current);
+            if (_streets[@new].Count > _n)
+            {
+                _streets[@new].RemoveAt(0);
+            }
+        }
+    }
+
+    public void AddTransportLine(string line, List<string> stops)
+    {
+        _transportLines[line] = stops;
+        for (int i = 0; i < stops.Count - 1; i++)
+        {
+            AddStreet(stops[i], stops[i + 1]);
+        }
+    }
+
+    public void Learn(string input)
+    {
+        if (input == _lastInput)
+        {
+            return;
+        }
+        AddStreet(_lastInput, input);
+        _lastInput = input;
+    }
+
+    public List<string> FindPath(string start, string goal, string avoid = "", int maxLength = 4, bool useTransport = true)
+    {
+        if (!_streets.ContainsKey(start))
+        {
+            return new List<string>();
+        }
+
+        var queue = new Queue<(string, List<string>, string)>();
+        queue.Enqueue((start, new List<string> { start }, "walk"));
+        var visited = new HashSet<string> { start + "_walk" };
+
+        while (queue.Count > 0)
+        {
+            var currentTuple = queue.Dequeue();
+            var current = currentTuple.Item1;
+            var path = currentTuple.Item2;
+            var mode = currentTuple.Item3;
+
+            if (path.Count > maxLength)
+            {
+                continue;
+            }
+            if (current == goal)
+            {
+                return path;
+            }
+
+            foreach (var neighbor in _streets[current])
+            {
+                if (neighbor != avoid && !visited.Contains(neighbor + "_walk"))
+                {
+                    visited.Add(neighbor + "_walk");
+                    var newPath = new List<string>(path);
+                    newPath.Add(neighbor);
+                    queue.Enqueue((neighbor, newPath, "walk"));
+                }
+            }
+
+            if (useTransport)
+            {
+                foreach (var line in _transportLines.Keys)
+                {
+                    var stops = _transportLines[line];
+                    var idx = stops.IndexOf(current);
+                    if (idx == -1)
+                    {
+                        continue;
+                    }
+
+                    if (idx + 1 < stops.Count)
+                    {
+                        var next = stops[idx + 1];
+                        if (!visited.Contains(next + "_" + line))
+                        {
+                            visited.Add(next + "_" + line);
+                            var newPath = new List<string>(path);
+                            newPath.Add(next);
+                            queue.Enqueue((next, newPath, line));
+                        }
+                    }
+
+                    if (idx > 0)
+                    {
+                        var prev = stops[idx - 1];
+                        if (!visited.Contains(prev + "_" + line))
+                        {
+                            visited.Add(prev + "_" + line);
+                            var newPath = new List<string>(path);
+                            newPath.Add(prev);
+                            queue.Enqueue((prev, newPath, line));
+                        }
+                    }
+                }
+            }
+        }
+
+        return new List<string>();
+    }
+}
+public class StopWatch
+{
+    // stop watch class with proper encapsulation
+    private double _startTime = 0.0;
+    private double _pausedElapsed = 0.0;
+    private bool _isPaused = false;
+    private bool _isRunning = false;
+
+    public StopWatch()
+    {
+    }
+
+    private static double PerfCounter()
+    {
+        // high resolution clock in seconds
+        return (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+    }
+
+    public void StartTimer()
+    {
+        _startTime = PerfCounter();
+        _pausedElapsed = 0.0;
+        _isPaused = false;
+        _isRunning = true;
+    }
+
+    public void PauseTimer()
+    {
+        if (_isRunning && !_isPaused)
+        {
+            _pausedElapsed += PerfCounter() - _startTime;
+            _isPaused = true;
+        }
+    }
+
+    public void ResumeTimer()
+    {
+        if (_isRunning && _isPaused)
+        {
+            _startTime = PerfCounter();
+            _isPaused = false;
+        }
+    }
+
+    public void ResetTimer()
+    {
+        _isRunning = false;
+        _isPaused = false;
+        _pausedElapsed = 0.0;
+        _startTime = 0.0;
+    }
+
+    public bool IsRunning()
+    {
+        // Return True if timer is running (not paused and not stopped).
+        return _isRunning;
+    }
+
+    public bool IsPaused()
+    {
+        // Return True if timer is paused.
+        return _isPaused;
+    }
+
+    public double GetCurrentSeconds()
+    {
+        // Get raw total seconds elapsed.
+        if (!_isRunning)
+        {
+            return 0;
+        }
+
+        if (_isPaused)
+        {
+            return _pausedElapsed;
+        }
+
+        return _pausedElapsed + (PerfCounter() - _startTime);
+    }
+
+    public string GetTimeElapsed()
+    {
+        // Get formatted elapsed time as string.
+        double totalSeconds = GetCurrentSeconds();
+
+        int hours = (int)(totalSeconds / 3600);
+        int minutes = (int)((totalSeconds % 3600) / 60);
+        int seconds = (int)(totalSeconds % 60);
+
+        var parts = new List<string>();
+        if (hours > 0)
+        {
+            parts.Add(hours + " hour" + (hours != 1 ? "s" : ""));
+        }
+        if (minutes > 0)
+        {
+            parts.Add(minutes + " minute" + (minutes != 1 ? "s" : ""));
+        }
+        if (seconds > 0 || parts.Count == 0)
+        {
+            parts.Add(seconds + " second" + (seconds != 1 ? "s" : ""));
+        }
+
+        return string.Join(" ", parts);
+    }
+}
+
+#endregion
+// ╔════════════════════════════════════════════════════════════════════════╗
+// ║                               TRIGGERS                                 ║
+// ╚════════════════════════════════════════════════════════════════════════╝
+#region TRIGGERS
+
+public class MonthlyTrigger
+{
+    private int _lastRunMonth = -1;
+    private int _day;
+    private int _hour;
+    private int _minute;
+
+    public MonthlyTrigger(int day = 1, int hour = 22, int minute = 35)
+    {
+        _day = day;
+        _hour = hour;
+        _minute = minute;
+    }
+
+    public bool Tick()
+    {
+        DateTime now = DateTime.Now;
+
+        // Check date + time
+        if (now.Day == _day && now.Hour == _hour && now.Minute == _minute)
+        {
+            // Ensure it runs only once per month
+            if (_lastRunMonth != now.Month)
+            {
+                _lastRunMonth = now.Month;
+                return true;
+            }
+        }
+        return false;
+    }
+}
+public class CodeParser
+{
+    public static int ExtractCodeNumber(string s)
+    {
+        string pattern = "^code (\\d+)$";
+        var regex = new Regex(pattern, RegexOptions.None);
+        var match = regex.Match(s);
+
+        if (match.Success && match.Groups.Count > 1)
+        {
+            string numberString = match.Groups[1].Value;
+            int number;
+            if (int.TryParse(numberString, out number))
+            {
+                return number;
+            }
+        }
+
+        return -1;
+    }
 }
 public class TimeGate
 {
@@ -2300,60 +2510,6 @@ public class Cycler
         return _cycler;
     }
 }
-public class OnOffSwitch
-{
-    private bool _mode = false;
-    private TimeGate _timeGate;
-    private Responder _on;
-    private Responder _off;
-
-    public OnOffSwitch()
-    {
-        _timeGate = new TimeGate(5);
-        _on = new Responder("on", "talk to me");
-        _off = new Responder("off", "stop", "shut up", "shut it", "whatever", "whateva");
-    }
-
-    public void SetPause(int minutes)
-    {
-        _timeGate.SetPause(minutes);
-    }
-
-    public void SetOn(Responder isOn)
-    {
-        _on = isOn;
-    }
-
-    public void SetOff(Responder off)
-    {
-        _off = off;
-    }
-
-    public bool GetMode(string ear)
-    {
-        if (_on.ResponsesContainsStr(ear))
-        {
-            _timeGate.OpenGate();
-            _mode = true;
-            return true;
-        }
-        else if (_off.ResponsesContainsStr(ear))
-        {
-            _timeGate.Close();
-            _mode = false;
-        }
-        if (_timeGate.IsClosed())
-        {
-            _mode = false;
-        }
-        return _mode;
-    }
-
-    public void Off()
-    {
-        _mode = false;
-    }
-}
 public class TimeAccumulator
 {
     private TimeGate _timeGate;
@@ -2563,6 +2719,318 @@ public class TrgEveryNMinutes
         _timeStamp = TimeUtils.GetCurrentTimeStamp();
     }
 }
+public class OncePerDayGateV0
+{
+    private int _lastYday = -1;
+    private bool _triggeredToday = false;
+
+    public OncePerDayGateV0()
+    {
+    }
+
+    public bool Check(bool eventHappened)
+    {
+        // Fast integer day-of-year check
+        int yday = DateTime.Now.DayOfYear;
+
+        // New day → reset
+        if (yday != _lastYday)
+        {
+            _lastYday = yday;
+            _triggeredToday = false;
+        }
+
+        // If event happened and we haven't triggered today
+        if (eventHappened && !_triggeredToday)
+        {
+            _triggeredToday = true;
+            return true;
+        }
+
+        return false;
+    }
+}
+public class EveningGate
+{
+    // ret true once at hour per each 24 hours
+    public int Hour;
+    private bool _triggeredToday = false;
+    private DateTime? _currentDay = null;
+
+    public EveningGate(int hour = 19)
+    {
+        Hour = hour;
+    }
+
+    public bool Trigger()
+    {
+        DateTime now = DateTime.Now;
+        DateTime today = now.Date;
+
+        if (_currentDay != today)
+        {
+            _currentDay = today;
+            _triggeredToday = false;
+        }
+
+        if (now.Hour == Hour && !_triggeredToday)
+        {
+            _triggeredToday = true;
+            return true;
+        }
+
+        return false;
+    }
+}
+public class SimilarityScorer
+{
+    // Utility class for intent similarity scoring.
+
+    public static int Similarity(string a, string b)
+    {
+        // Intent similarity scoring.
+        // Returns integer between 0 and 100.
+        // 0 = completely different. 100 = identical.
+
+        // Calculate the similarity ratio (port of python's difflib SequenceMatcher.ratio())
+        double weakRatio = Ratio(a, b);
+
+        // Multiply by 100 and convert to integer
+        int result = (int)(weakRatio * 100);
+
+        // Clamp the value to the range 0-100
+        return Math.Max(0, Math.Min(100, result));
+    }
+
+    private static double Ratio(string a, string b)
+    {
+        // ratio = 2 * matching characters / total characters
+        int total = a.Length + b.Length;
+        if (total == 0)
+        {
+            return 1.0;
+        }
+        int matches = CountMatches(a, 0, a.Length, b, 0, b.Length);
+        return 2.0 * matches / total;
+    }
+
+    private static int CountMatches(string a, int aLo, int aHi, string b, int bLo, int bHi)
+    {
+        // find the longest common block, then recurse on the pieces left and right of it
+        if (aLo >= aHi || bLo >= bHi)
+        {
+            return 0;
+        }
+
+        int bestI = aLo;
+        int bestJ = bLo;
+        int bestSize = 0;
+        int width = bHi - bLo;
+        int[] previous = new int[width + 1];
+
+        for (int i = aLo; i < aHi; i++)
+        {
+            int[] current = new int[width + 1];
+            for (int j = bLo; j < bHi; j++)
+            {
+                if (a[i] == b[j])
+                {
+                    int k = previous[j - bLo] + 1;
+                    current[j - bLo + 1] = k;
+                    if (k > bestSize)
+                    {
+                        bestSize = k;
+                        bestI = i - k + 1;
+                        bestJ = j - k + 1;
+                    }
+                }
+            }
+            previous = current;
+        }
+
+        if (bestSize == 0)
+        {
+            return 0;
+        }
+
+        return bestSize
+            + CountMatches(a, aLo, bestI, b, bLo, bestJ)
+            + CountMatches(a, bestI + bestSize, aHi, b, bestJ + bestSize, bHi);
+    }
+}
+public class TrueSprinkler
+{
+    // Fires `count` times per day, at random minutes within [hour1:00, hour2:59].
+    //
+    // Each day's minutes are pre-rolled (_slots) and consumed one by one
+    // as Check() is called — so a given minute only triggers once, even if
+    // Check() is called multiple times within that minute's window on a fast loop.
+
+    public int Count;
+    public int Hour1;
+    public int Hour2;
+    private DateTime? _day = null;                      // date the current _slots belong to
+    private HashSet<int> _slots = new HashSet<int>();   // remaining trigger minutes (minute-of-day) for today
+    private static readonly Random _rnd = new Random();
+
+    public TrueSprinkler(int count, int hour1, int hour2)
+    {
+        Count = Math.Max(0, count);                     // never negative
+        Hour1 = Math.Max(0, Math.Min(23, hour1));       // clamp to valid hour range
+        Hour2 = Math.Max(Hour1, Math.Min(23, hour2));   // clamp + ensure hour2 >= hour1
+    }
+
+    public void Roll(int fromMin = 0)
+    {
+        // Pick `count` random minutes (minute-of-day) inside [hour1:00, hour2:59],
+        // excluding anything before `fromMin`.
+        //
+        // `fromMin` matters on startup mid-window: if the program starts at,
+        // say, 14:30, we don't want to roll minutes at 14:00-14:29 that already
+        // passed and will never fire. On a normal day rollover we pass 0,
+        // since the whole window is still ahead.
+        int start = Math.Max(Hour1 * 60, fromMin);      // window start, pulled forward if we're starting late
+        int end = (Hour2 + 1) * 60;                     // window end, exclusive (end of hour2)
+
+        int n = Math.Max(0, Math.Min(Count, end - start)); // can't sample more slots than exist in the window
+
+        var pool = new List<int>();
+        for (int i = start; i < end; i++)
+        {
+            pool.Add(i);
+        }
+
+        _slots = new HashSet<int>();
+        for (int i = 0; i < n; i++)
+        {
+            int index = _rnd.Next(pool.Count);
+            _slots.Add(pool[index]);
+            pool.RemoveAt(index);
+        }
+    }
+
+    public bool Check(DateTime? now = null)
+    {
+        // Call this periodically (e.g. once a minute). Returns true exactly once
+        // per rolled minute, if `now` falls on one.
+        DateTime current = now ?? DateTime.Now;
+        int m = current.Hour * 60 + current.Minute;     // current minute-of-day
+        DateTime today = current.Date;
+
+        if (_day != today)                              // crossed into a new day (or first-ever call)
+        {
+            bool firstRun = _day == null;
+            _day = today;
+            // First run: skip minutes already passed today (avoid firing for the past).
+            // Normal day rollover: reroll the full window, nothing's passed yet.
+            Roll(firstRun ? m : 0);
+        }
+
+        if (_slots.Contains(m))
+        {
+            _slots.Remove(m);                           // consume so it only fires once
+            return true;
+        }
+        return false;
+    }
+}
+public class DailyEngager
+{
+    // span:  minutes an engagement stays "true" once triggered
+    // times: how many times per day it can be engaged
+    //
+    // Poll(trigger) is the per-cycle call: trigger=true spends a credit
+    // (free if a window is already open), then returns whether the window
+    // is open. A lapsed window never renews itself, only a new trigger
+    // does. The `times` counter resets when the calendar day changes.
+
+    public int Span;
+    public int Times;
+    private int _count = 0;
+    private DateTime _day;
+    private DateTime? _activeUntil = null;
+
+    public DailyEngager(int span, int times)
+    {
+        Span = Math.Max(0, span);
+        Times = Math.Max(0, times);
+        _day = DateTime.Now.Date;
+    }
+
+    private void RollDayIfNeeded()
+    {
+        DateTime today = DateTime.Now.Date;
+        if (today != _day)
+        {
+            _day = today;
+            _count = 0;
+            _activeUntil = null;
+        }
+    }
+
+    public bool Engage()
+    {
+        // Explicit credit spend. Don't call this every cycle, use Poll().
+        RollDayIfNeeded();
+        DateTime now = DateTime.Now;
+
+        if (_activeUntil != null && now < _activeUntil.Value)
+        {
+            return true;
+        }
+
+        if (_count < Times)
+        {
+            _count++;
+            _activeUntil = now.AddMinutes(Span);
+            return true;
+        }
+
+        _activeUntil = null;
+        return false;
+    }
+
+    public bool Poll(bool trigger = false)
+    {
+        // Safe per-cycle call. Only a trigger can consume a credit.
+        if (trigger)
+        {
+            Engage();
+        }
+        return IsActive;
+    }
+
+    public void Stop()
+    {
+        _activeUntil = null;
+    }
+
+    public bool IsActive
+    {
+        get
+        {
+            // Peek at current state without consuming a use or re-engaging.
+            RollDayIfNeeded();
+            return _activeUntil != null && DateTime.Now < _activeUntil.Value;
+        }
+    }
+
+    public int RemainingToday
+    {
+        get
+        {
+            RollDayIfNeeded();
+            return Times - _count;
+        }
+    }
+}
+
+#endregion
+// ╔════════════════════════════════════════════════════════════════════════╗
+// ║                     SPECIAL SKILLS DEPENDENCIES                        ║
+// ╚════════════════════════════════════════════════════════════════════════╝
+#region DEPENDENCIES
+
 public class TimedMessages
 {
     private Dictionary<string, string> _messages = new Dictionary<string, string>();
@@ -3115,786 +3583,11 @@ public class Responder
     }
 }
 
-// ╔════════════════════════════════════════════════════════════════════════╗
-// ║                           SPEECH ENGINES                               ║
-// ╚════════════════════════════════════════════════════════════════════════╝
-
-public class ChatBot
-{
-    /*
-     * chatbot = ChatBot(5)
-     *
-     * chatbot.addParam("name", "jinpachi")
-     * chatbot.addParam("name", "sakura")
-     * chatbot.addParam("verb", "eat")
-     * chatbot.addParam("verb", "code")
-     *
-     * chatbot.addSentence("i can verb #")
-     *
-     * chatbot.learnParam("ryu is a name")
-     * chatbot.learnParam("ken is a name")
-     * chatbot.learnParam("drink is a verb")
-     * chatbot.learnParam("rest is a verb")
-     *
-     * chatbot.learnV2("hello ryu i like to code")
-     * chatbot.learnV2("greetings ken")
-     * for i in range(1, 10):
-     *     print(chatbot.talk())
-     *     print(chatbot.getALoggedParam())
-     */
-
-    private RefreshQ _sentences;
-    private Dictionary<string, RefreshQ> _wordToList = new Dictionary<string, RefreshQ>();
-    private Dictionary<string, string> _allParamRef = new Dictionary<string, string>();
-    private int _paramLim;
-    private RefreshQ _loggedParams;
-    private string _conjuration = "is a";
-
-    public ChatBot(int logParamLim)
-    {
-        _sentences = new RefreshQ(5);
-        _paramLim = 5;
-        _loggedParams = new RefreshQ(logParamLim);
-    }
-
-    public void SetConjuration(string conjuration)
-    {
-        _conjuration = conjuration;
-    }
-
-    public void SetSentencesLim(int lim)
-    {
-        _sentences.SetLimit(lim);
-    }
-
-    public void SetParamLim(int paramLim)
-    {
-        _paramLim = paramLim;
-    }
-
-    public Dictionary<string, RefreshQ> GetWordToList()
-    {
-        return _wordToList;
-    }
-
-    public string Talk()
-    {
-        var result = _sentences.GetRandomElement();
-        return ClearRecursion(result.ToString());
-    }
-
-    private string ClearRecursion(string result)
-    {
-        string processedResult = result;
-        var paramsList = RegexUtil.ExtractAllRegexes("(\\w+)(?= #)", result);
-        foreach (var strI in paramsList)
-        {
-            if (_wordToList.ContainsKey(strI))
-            {
-                var temp = _wordToList[strI];
-                string s1 = temp.GetRandomElement().ToString();
-                processedResult = processedResult.Replace($"{strI} #", s1);
-            }
-        }
-        if (!processedResult.Contains("#"))
-        {
-            return processedResult;
-        }
-        else
-        {
-            return ClearRecursion(processedResult);
-        }
-    }
-
-    public void AddParam(string category, string value)
-    {
-        if (!_wordToList.ContainsKey(category))
-        {
-            _wordToList[category] = new RefreshQ(_paramLim);
-        }
-        _wordToList[category].Insert(value);
-        _allParamRef[value] = category;
-    }
-
-    public void AddKeyValueParam(AXKeyValuePair kv)
-    {
-        if (!_wordToList.ContainsKey(kv.GetKey()))
-        {
-            _wordToList[kv.GetKey()] = new RefreshQ(_paramLim);
-        }
-        _wordToList[kv.GetKey()].Insert(kv.GetValue());
-        _allParamRef[kv.GetValue()] = kv.GetKey();
-    }
-
-    public void AddSubject(string category, string value)
-    {
-        if (!_wordToList.ContainsKey(category))
-        {
-            _wordToList[category] = new RefreshQ(1);
-        }
-        _wordToList[category].Insert(value);
-        _allParamRef[value] = category;
-    }
-
-    public void AddSentence(string sentence)
-    {
-        _sentences.Insert(sentence);
-    }
-
-    public void Learn(string s1)
-    {
-        string processedS1 = " " + s1;
-        foreach (var key in _wordToList.Keys)
-        {
-            processedS1 = processedS1.Replace($" {key}", $" {key} #");
-        }
-        _sentences.Insert(processedS1.Trim());
-    }
-
-    public bool LearnV2(string s1)
-    {
-        // returns true if sentence has params
-        // meaning sentence has been learnt
-        string originalStr = s1;
-        string processedS1 = " " + s1;
-        foreach (var kvp in _allParamRef)
-        {
-            processedS1 = processedS1.Replace($" {kvp.Key}", $" {kvp.Value} #");
-        }
-        processedS1 = processedS1.Trim();
-        if (originalStr != processedS1)
-        {
-            _sentences.Insert(processedS1);
-            return true;
-        }
-        return false;
-    }
-
-    public void LearnParam(string s1)
-    {
-        if (!s1.Contains(_conjuration))
-        {
-            return;
-        }
-        string category = RegexUtil.ExtractRegex($"(?<={_conjuration}\\s+)\\w+", s1);
-        if (string.IsNullOrEmpty(category))
-        {
-            return;
-        }
-
-        if (!_wordToList.ContainsKey(category))
-        {
-            return;
-        }
-
-        string param = s1.Replace($"{_conjuration} {category}", "").Trim();
-        _wordToList[category].Insert(param);
-        _allParamRef[param] = category;
-        _loggedParams.Insert(s1);
-    }
-
-    public void AddParamFromAXPrompt(AXKeyValuePair kv)
-    {
-        if (!_wordToList.ContainsKey(kv.GetKey()))
-        {
-            return;
-        }
-        _wordToList[kv.GetKey()].Insert(kv.GetValue());
-        _allParamRef[kv.GetValue()] = kv.GetKey();
-    }
-
-    public void AddRefreshQ(string category, RefreshQ q1)
-    {
-        _wordToList[category] = q1;
-    }
-
-    public string GetALoggedParam()
-    {
-        return _loggedParams.GetRandomElement().ToString();
-    }
-}
-public class ElizaDeducer
-{
-    /*
-     * This class populates a special chat dictionary
-     * based on the matches added via its add_phrase_matcher function.
-     * See subclass ElizaDeducerInitializer for example:
-     * ed = ElizaDeducerInitializer(2)  // 2 = limit of replies per input
-     */
-
-    private List<PhraseMatcher> _babble2 = new List<PhraseMatcher>();
-    private Dictionary<string, List<PhraseMatcher>> _patternIndex = new Dictionary<string, List<PhraseMatcher>>();
-    private Dictionary<string, List<AXKeyValuePair>> _responseCache = new Dictionary<string, List<AXKeyValuePair>>();
-    private EventChatV2 _ec2;
-
-    public ElizaDeducer(int lim)
-    {
-        _ec2 = new EventChatV2(lim); // Chat dictionary, use getter for access. Hardcoded replies can also be added
-    }
-
-    public EventChatV2 GetEc2()
-    {
-        return _ec2;
-    }
-
-    // Populate EventChat dictionary
-    // Check cache first
-    public void Learn(string msg)
-    {
-        if (_responseCache.ContainsKey(msg))
-        {
-            var cached = _responseCache[msg];
-            _ec2.AddKeyValues(cached);
-        }
-
-        // Search for matching patterns
-        var potentialMatchers = GetPotentialMatchers(msg);
-        foreach (var pm in potentialMatchers)
-        {
-            if (pm.Matches(msg))
-            {
-                var response = pm.Respond(msg);
-                _responseCache[msg] = response;
-                _ec2.AddKeyValues(response);
-            }
-        }
-    }
-
-    // Same as learn method but returns true if it learned new replies
-    public bool LearnedBool(string msg)
-    {
-        bool learned = false;
-
-        if (_responseCache.ContainsKey(msg))
-        {
-            var cached = _responseCache[msg];
-            _ec2.AddKeyValues(cached);
-            learned = true;
-        }
-
-        // Search for matching patterns
-        var potentialMatchers = GetPotentialMatchers(msg);
-        foreach (var pm in potentialMatchers)
-        {
-            if (pm.Matches(msg))
-            {
-                var response = pm.Respond(msg);
-                _responseCache[msg] = response;
-                _ec2.AddKeyValues(response);
-                learned = true;
-            }
-        }
-        return learned;
-    }
-
-    public string Respond(string str1)
-    {
-        return _ec2.Response(str1);
-    }
-
-    // Get most recent reply/data
-    public string RespondLatest(string str1)
-    {
-        return _ec2.ResponseLatest(str1);
-    }
-
-    public List<PhraseMatcher> GetPotentialMatchers(string msg)
-    {
-        var potentialMatchers = new List<PhraseMatcher>();
-        foreach (var kvp in _patternIndex)
-        {
-            if (msg.Contains(kvp.Key))
-            {
-                potentialMatchers.AddRange(kvp.Value);
-            }
-        }
-        return potentialMatchers;
-    }
-
-    public void AddPhraseMatcher(string pattern, params string[] kvPairs)
-    {
-        var kvs = new List<AXKeyValuePair>();
-        for (int i = 0; i < kvPairs.Length; i += 2)
-        {
-            if (i + 1 < kvPairs.Length)
-            {
-                kvs.Add(new AXKeyValuePair(kvPairs[i], kvPairs[i + 1]));
-            }
-        }
-        var matcher = new PhraseMatcher(pattern, kvs);
-        _babble2.Add(matcher);
-        IndexPattern(pattern, matcher);
-    }
-
-    public void IndexPattern(string pattern, PhraseMatcher matcher)
-    {
-        foreach (var word in pattern.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (!_patternIndex.ContainsKey(word))
-            {
-                _patternIndex[word] = new List<PhraseMatcher>();
-            }
-            _patternIndex[word].Add(matcher);
-        }
-    }
-}
-public class PhraseMatcher
-{
-    private string _matcher;
-    private List<AXKeyValuePair> _responses;
-
-    public PhraseMatcher(string matcher, List<AXKeyValuePair> responses)
-    {
-        _matcher = matcher;
-        _responses = responses;
-    }
-
-    public bool Matches(string str1)
-    {
-        // EXACT Python regex match emulation
-        try
-        {
-            var regex = new Regex(_matcher);
-            return regex.IsMatch(str1);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
-
-    public List<AXKeyValuePair> Respond(string str1)
-    {
-        var result = new List<AXKeyValuePair>();
-        // EXACT Python group replacement emulation
-        try
-        {
-            var regex = new Regex(_matcher);
-            var match = regex.Match(str1);
-
-            if (match.Success)
-            {
-                int groupCount = match.Groups.Count - 1;
-
-                foreach (var kv in _responses)
-                {
-                    string newKey = kv.GetKey();
-                    string newValue = kv.GetValue();
-
-                    for (int i = 0; i < groupCount; i++)
-                    {
-                        var group = match.Groups[i + 1];
-                        if (group.Success)
-                        {
-                            string s = group.Value;
-                            newKey = newKey.Replace($"{{{i}}}", s).ToLower();
-                            newValue = newValue.Replace($"{{{i}}}", s).ToLower();
-                        }
-                    }
-
-                    var tempKv = new AXKeyValuePair(newKey, newValue);
-                    result.Add(tempKv);
-                }
-            }
-        }
-        catch (Exception)
-        {
-        }
-
-        return result;
-    }
-}
-public class ElizaDeducerInitializer : ElizaDeducer
-{
-    public ElizaDeducerInitializer(int lim) : base(lim)
-    {
-        // Recommended lim = 5; it's the limit of responses per key in the EventChat dictionary
-        // The purpose of the lim is to make saving and loading data easier
-        InitializeBabble2();
-    }
-
-    private void InitializeBabble2()
-    {
-        AddPhraseMatcher(
-            "(.*) is (.*)",
-            "what is {0}", "{0} is {1}",
-            "explain {0}", "{0} is {1}"
-        );
-
-        AddPhraseMatcher(
-            "if (.*) or (.*) than (.*)",
-            "{0}", "{2}",
-            "{1}", "{2}"
-        );
-
-        AddPhraseMatcher(
-            "if (.*) and (.*) than (.*)",
-            "{0}", "{1}"
-        );
-
-        AddPhraseMatcher(
-            "(.*) because (.*)",
-            "{1}", "i guess {0}"
-        );
-    }
-}
-public class ElizaDBWrapper
-{
-    /*
-     * This (function wrapper) class adds save load functionality to the ElizaDeducer Object
-     *
-     * ElizaDeducer ed = ElizaDeducerInitializer(2)
-     * ed.get_ec2().add_from_db("test", "one_two_three")  // Manual load for testing
-     * kokoro = Kokoro(AbsDictionaryDB())  // Use skill's kokoro attribute
-     * ew = ElizaDBWrapper()
-     * print(ew.respond("test", ed.get_ec2(), kokoro))  // Get reply for input, tries loading reply from DB
-     * print(ew.respond("test", ed.get_ec2(), kokoro))  // Doesn't try DB load on second run
-     * ed.learn("a is b")  // Learn only after respond
-     * ew.sleep_n_save(ed.get_ec2(), kokoro)  // Save when bot is sleeping, not on every skill input method visit
-     */
-
-    private HashSet<string> _modifiedKeys = new HashSet<string>();
-
-    public ElizaDBWrapper()
-    {
-    }
-
-    public string Respond(string in1, EventChatV2 ec, Kokoro kokoro)
-    {
-        if (_modifiedKeys.Contains(in1))
-        {
-            return ec.Response(in1);
-        }
-        _modifiedKeys.Add(in1);
-        // Load
-        ec.AddFromDB(in1, kokoro.GrimoireMemento.Load(in1));
-        return ec.Response(in1);
-    }
-
-    public string RespondLatest(string in1, EventChatV2 ec, Kokoro kokoro)
-    {
-        if (_modifiedKeys.Contains(in1))
-        {
-            return ec.ResponseLatest(in1);
-        }
-        _modifiedKeys.Add(in1);
-        // Load and get latest reply for input
-        ec.AddFromDB(in1, kokoro.GrimoireMemento.Load(in1));
-        return ec.ResponseLatest(in1);
-    }
-
-    public static void SleepNSave(EventChatV2 ecv2, Kokoro kokoro)
-    {
-        foreach (var element in ecv2.GetModifiedKeys())
-        {
-            kokoro.GrimoireMemento.Save(element, ecv2.GetSaveStr(element));
-        }
-    }
-}
-public class RailBot
-{
-    private EventChatV2 _ec;
-    private string _context;
-    private ElizaDBWrapper? _elizaWrapper;
-
-    public RailBot(int limit = 5)
-    {
-        _ec = new EventChatV2(limit);
-        _context = "stand by";
-        _elizaWrapper = null;  // Starts as None (no DB)
-    }
-
-    /// <summary>Enables database features. Must be called before any save/load operations.</summary>
-    public void EnableDBWrapper()
-    {
-        if (_elizaWrapper == null)
-        {
-            _elizaWrapper = new ElizaDBWrapper();
-        }
-    }
-
-    /// <summary>Disables database features.</summary>
-    public void DisableDBWrapper()
-    {
-        _elizaWrapper = null;
-    }
-
-    /// <summary>Sets the current context.</summary>
-    public void SetContext(string context)
-    {
-        if (string.IsNullOrEmpty(context))
-        {
-            return;
-        }
-        _context = context;
-    }
-
-    private string RespondMonolog(string ear)
-    {
-        if (string.IsNullOrEmpty(ear))
-        {
-            return string.Empty;
-        }
-        string temp = _ec.Response(ear);
-        if (!string.IsNullOrEmpty(temp))
-        {
-            _context = temp;
-        }
-        return temp;
-    }
-
-    /// <summary>Learns a new response for the current context.</summary>
-    public void Learn(string ear)
-    {
-        if (string.IsNullOrEmpty(ear) || ear == _context)
-        {
-            return;
-        }
-        _ec.AddKeyValue(_context, ear);
-        _context = ear;
-    }
-
-    /// <summary>Returns a monolog based on the current context.</summary>
-    public string Monolog()
-    {
-        return RespondMonolog(_context);
-    }
-
-    /// <summary>Responds to a dialog input.</summary>
-    public string RespondDialog(string ear)
-    {
-        return _ec.Response(ear);
-    }
-
-    /// <summary>Responds to the latest input.</summary>
-    public string RespondLatest(string ear)
-    {
-        return _ec.ResponseLatest(ear);
-    }
-
-    /// <summary>Adds a new key-value pair to the memory.</summary>
-    public void LearnKeyValue(string context, string reply)
-    {
-        _ec.AddKeyValue(context, reply);
-    }
-
-    /// <summary>Feeds a list of key-value pairs into the memory.</summary>
-    public void FeedKeyValuePairs(List<AXKeyValuePair> kvList)
-    {
-        if (kvList == null || kvList.Count == 0)
-        {
-            return;
-        }
-        foreach (var kv in kvList)
-        {
-            LearnKeyValue(kv.GetKey(), kv.GetValue());
-        }
-    }
-
-    /// <summary>Saves learned data using the provided Kokoro instance.</summary>
-    public void SaveLearnedData(Kokoro kokoro)
-    {
-        if (_elizaWrapper == null)
-        {
-            return;
-        }
-        ElizaDBWrapper.SleepNSave(_ec, kokoro);
-    }
-
-    private string LoadableMonologMechanics(string ear, Kokoro kokoro)
-    {
-        if (string.IsNullOrEmpty(ear))
-        {
-            return string.Empty;
-        }
-        if (_elizaWrapper == null)
-        {
-            return string.Empty;
-        }
-        string temp = _elizaWrapper.Respond(ear, _ec, kokoro);
-        if (!string.IsNullOrEmpty(temp))
-        {
-            _context = temp;
-        }
-        return temp;
-    }
-
-    /// <summary>Returns a loadable monolog based on the current context.</summary>
-    public string LoadableMonolog(Kokoro kokoro)
-    {
-        if (_elizaWrapper == null)
-        {
-            return Monolog();
-        }
-        return LoadableMonologMechanics(_context, kokoro);
-    }
-
-    /// <summary>Returns a loadable dialog response.</summary>
-    public string LoadableDialog(string ear, Kokoro kokoro)
-    {
-        if (_elizaWrapper == null)
-        {
-            return RespondDialog(ear);
-        }
-        return _elizaWrapper.Respond(ear, _ec, kokoro);
-    }
-}
-public class EventChat
-{
-    private Dictionary<string, UniqueResponder> _dictionary = new Dictionary<string, UniqueResponder>();
-
-    public EventChat(UniqueResponder ur, params string[] args)
-    {
-        foreach (var arg in args)
-        {
-            _dictionary[arg] = ur;
-        }
-    }
-
-    public void AddItems(UniqueResponder ur, params string[] args)
-    {
-        foreach (var arg in args)
-        {
-            _dictionary[arg] = ur;
-        }
-    }
-
-    public void AddKeyValue(string key, string value)
-    {
-        if (_dictionary.ContainsKey(key))
-        {
-            _dictionary[key].AddResponse(value);
-        }
-        else
-        {
-            _dictionary[key] = new UniqueResponder(value);
-        }
-    }
-
-    public string Response(string in1)
-    {
-        if (!_dictionary.ContainsKey(in1))
-        {
-            return string.Empty;
-        }
-        return _dictionary[in1].GetAResponse();
-    }
-}
-public class AXFunnelResponder
-{
-    private Dictionary<string, Responder> _dictionary = new Dictionary<string, Responder>();
-
-    public AXFunnelResponder()
-    {
-    }
-
-    public void AddKeyValue(string key, Responder value)
-    {
-        // Add key-value pair
-        _dictionary[key] = value;
-    }
-
-    public AXFunnelResponder AddKeyValueBuilderPattern(string key, Responder value)
-    {
-        // Add key-value pair
-        _dictionary[key] = value;
-        return this;
-    }
-
-    public string Funnel(string key)
-    {
-        // Default funnel = key
-        if (_dictionary.ContainsKey(key))
-        {
-            return _dictionary[key].GetAResponse();
-        }
-        return key;
-    }
-
-    public string FunnelOrNothing(string key)
-    {
-        // Default funnel = ""
-        if (_dictionary.ContainsKey(key))
-        {
-            return _dictionary[key].GetAResponse();
-        }
-        return string.Empty;
-    }
-
-    public string FunnelWalrusOperator(string key)
-    {
-        // Default funnel = Nothing
-        if (_dictionary.ContainsKey(key))
-        {
-            return _dictionary[key].GetAResponse();
-        }
-        return "";
-    }
-}
-public class TrgParrot
-{
-    private TrgTolerance _tolerance;
-    private TrgTolerance _idleTolerance;
-    private Responder _silencer;
-
-    public TrgParrot(int limit)
-    {
-        int tempLim = 3;
-        if (limit > 0)
-        {
-            tempLim = limit;
-        }
-        _tolerance = new TrgTolerance(tempLim);
-        _idleTolerance = new TrgTolerance(tempLim);
-        _silencer = new Responder("stop", "shut up", "quiet");
-    }
-
-    public int Trigger(bool standBy, string ear)
-    {
-        if (TimeUtils.IsNight())
-        {
-            // is it night? I will be quite
-            return 0;
-        }
-        // you want the bird to shut up?: say stop/shutup/queit
-        if (_silencer.ResponsesContainsStr(ear))
-        {
-            _tolerance.Disable();
-            _idleTolerance.Disable();
-            return 0;
-        }
-        // external trigger to refill chirpability
-        if (standBy)
-        {
-            // I will chirp!
-            _tolerance.Reset();
-            _idleTolerance.Reset();
-            return 1; // low chirp
-        }
-        // we are handshaking?
-        if (!string.IsNullOrEmpty(ear))
-        {
-            // presence detected!
-            _idleTolerance.Disable();
-            if (_tolerance.Trigger())
-            {
-                return 2; // excited chirp
-            }
-        }
-        else
-        {
-            if (_idleTolerance.Trigger())
-            {
-                return 1;
-            }
-        }
-        return 0;
-    }
-}
-
+#endregion
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║                        OUTPUT MANAGEMENT                               ║
 // ╚════════════════════════════════════════════════════════════════════════╝
+#region OUTPUT MANAGEMENT
 
 public class LimUniqueResponder
 {
@@ -4075,106 +3768,6 @@ public class WeightedResponder
     }
 }
 
-public class EventChatV2
-{
-    private Dictionary<string, WeightedResponder> _dictionary = new();
-    private HashSet<string> _modifiedKeys = new();
-    private readonly int _lim;
-
-    public EventChatV2(int lim)
-    {
-        _lim = lim;
-    }
-
-    public HashSet<string> GetModifiedKeys()
-    {
-        return _modifiedKeys;
-    }
-
-    public bool KeyExists(string key)
-    {
-        // if the key was active true is returned
-        return _modifiedKeys.Contains(key);
-    }
-
-    // Add items
-    public void AddItems(WeightedResponder ur, params string[] args)
-    {
-        foreach (string arg in args)
-        {
-            _dictionary[arg] = ur.CloneObj();
-        }
-    }
-
-    public void AddFromDB(string key, string value)
-    {
-        if (string.IsNullOrEmpty(value) || value == "null") return;
-
-        string[] values = value.Split('_');
-        if (!_dictionary.ContainsKey(key))
-        {
-            _dictionary[key] = new WeightedResponder(_lim);
-        }
-
-        foreach (string item in values)
-        {
-            _dictionary[key].AddResponse(item);
-        }
-    }
-
-    // Add key-value pair
-    public void AddKeyValue(string key, string value)
-    {
-        _modifiedKeys.Add(key);
-        if (_dictionary.ContainsKey(key))
-        {
-            _dictionary[key].AddResponse(value);
-        }
-        else
-        {
-            var newResponder = new WeightedResponder(_lim);
-            newResponder.AddResponse(value);
-            _dictionary[key] = newResponder;
-        }
-    }
-
-    public void AddKeyValues(List<AXKeyValuePair> elizaResults)
-    {
-        foreach (var pair in elizaResults)
-        {
-            AddKeyValue(pair.GetKey(), pair.GetValue());
-        }
-    }
-
-    // Get response
-    public string Response(string in1)
-    {
-        if (_dictionary.ContainsKey(in1))
-        {
-            return _dictionary[in1].GetAResponse();
-        }
-        return string.Empty;
-    }
-
-    public string ResponseLatest(string in1)
-    {
-        if (_dictionary.ContainsKey(in1))
-        {
-            return _dictionary[in1].GetLastItem();
-        }
-        return string.Empty;
-    }
-
-    public string GetSaveStr(string key)
-    {
-        if (_dictionary.ContainsKey(key))
-        {
-            return _dictionary[key].GetSavableStr();
-        }
-        return string.Empty;
-    }
-}
-
 public class PercentDripper
 {
     private int _limit;
@@ -4334,147 +3927,12 @@ public class Responder1Word
     }
 }
 
+#endregion
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║                         STATE MANAGEMENT                               ║
 // ╚════════════════════════════════════════════════════════════════════════╝
+#region STATE MANAGEMENT
 
-public class Prompt
-{
-    private AXKeyValuePair _keyValuePair;
-    private string _prompt;
-    private string _regex;
-
-    public Prompt()
-    {
-        _keyValuePair = new AXKeyValuePair();
-        _prompt = string.Empty;
-        _regex = string.Empty;
-        _keyValuePair.SetKey("default");
-    }
-
-    public string GetPrompt()
-    {
-        return _prompt;
-    }
-
-    public void SetPrompt(string prompt)
-    {
-        _prompt = prompt;
-    }
-
-    public bool Process(string in1)
-    {
-        _keyValuePair.SetValue(RegexUtil.ExtractRegex(_regex, in1));
-        return string.IsNullOrEmpty(_keyValuePair.GetValue());
-    }
-
-    public AXKeyValuePair GetKeyValuePair()
-    {
-        return _keyValuePair;
-    }
-
-    public void SetRegex(string regex)
-    {
-        _regex = regex;
-    }
-}
-public class AXPrompt
-{
-    public bool IsActive = false;
-    public int Index = 0;
-    public List<Prompt> Prompts = new List<Prompt>();
-    public AXKeyValuePair KeyValuePair = new AXKeyValuePair();
-
-    public AXPrompt()
-    {
-    }
-
-    public void AddPrompt(Prompt p1)
-    {
-        Prompts.Add(p1);
-    }
-
-    public string GetPrompt()
-    {
-        if (Prompts.Count == 0)
-        {
-            return string.Empty;
-        }
-        return Prompts[Index].GetPrompt();
-    }
-
-    public void Process(string in1)
-    {
-        if (Prompts.Count == 0 || !IsActive)
-        {
-            return;
-        }
-        bool b1 = Prompts[Index].Process(in1);
-        if (!b1)
-        {
-            KeyValuePair = Prompts[Index].GetKeyValuePair();
-            Index++;
-        }
-        if (Index == Prompts.Count)
-        {
-            IsActive = false;
-        }
-    }
-
-    public bool GetActive()
-    {
-        return IsActive;
-    }
-
-    public AXKeyValuePair? GetKeyValuePair()
-    {
-        if (string.IsNullOrEmpty(KeyValuePair.GetKey()) && string.IsNullOrEmpty(KeyValuePair.GetValue()))
-        {
-            return null;
-        }
-        var temp = new AXKeyValuePair();
-        temp.SetKey(KeyValuePair.GetKey());
-        temp.SetValue(KeyValuePair.GetValue());
-        KeyValuePair = new AXKeyValuePair(); // Reset to empty
-        return temp;
-    }
-
-    public void Activate()
-    {
-        IsActive = true;
-        Index = 0;
-    }
-
-    public void Deactivate()
-    {
-        IsActive = false;
-        Index = 0;
-    }
-}
-public class AXMachineCode
-{
-    public Dictionary<string, int> Dictionary = new Dictionary<string, int>();
-
-    public AXMachineCode()
-    {
-    }
-
-    public AXMachineCode AddKeyValuePair(string key, int value)
-    {
-        Dictionary[key] = value;
-        return this;
-    }
-
-    public int GetMachineCodeFor(string key)
-    {
-        // dictionary get or default
-        if (!Dictionary.ContainsKey(key))
-        {
-            return -1;
-        }
-        return Dictionary[key];
-    }
-}
 public class ButtonEngager
 {
     // detect if a button was pressed
@@ -4494,140 +3952,6 @@ public class ButtonEngager
             _previousState = buttonState;
             if (buttonState)
             {
-                return true;
-            }
-        }
-        return false;
-    }
-}
-public class AXShoutOut
-{
-    private bool _isActive = false;
-    public Responder Handshake = new Responder();
-
-    public AXShoutOut()
-    {
-    }
-
-    public void Activate()
-    {
-        // make engage-able
-        _isActive = true;
-    }
-
-    public bool Engage(string ear)
-    {
-        if (string.IsNullOrEmpty(ear))
-        {
-            return false;
-        }
-        if (_isActive)
-        {
-            if (Handshake.StrContainsResponse(ear))
-            {
-                _isActive = false;
-                return true;  // shout out was replied!
-            }
-        }
-
-        // unrelated reply to shout out, shout out context is outdated
-        _isActive = false;
-        return false;
-    }
-}
-public class AXHandshake
-{
-    /*
-     * example use:
-     *         if self.__handshake.engage(ear): // ear reply like: what do you want?/yes
-     *         self.setVerbatimAlg(4, "now I know you are here")
-     *         return
-     *     if self.__handshake.trigger():
-     *         self.setVerbatimAlg(4, self.__handshake.getUser_name()) // user, user!
-     */
-
-    private TrgTime _trgTime;
-    private TrgTolerance _trgTolerance;
-    private AXShoutOut _shoutout;
-    private string _userName;
-    private PercentDripper _dripper;
-
-    public AXHandshake()
-    {
-        _trgTime = new TrgTime();
-        _trgTolerance = new TrgTolerance(10);
-        _shoutout = new AXShoutOut();
-        // default handshakes (valid reply to shout out)
-        _shoutout.Handshake = new Responder("what", "yes", "i am here");
-        _userName = string.Empty;
-        _dripper = new PercentDripper();
-    }
-
-    // setters
-    public AXHandshake SetTimeStamp(string timeStamp)
-    {
-        // when will the shout out happen?
-        // example time stamp: 9:15
-        _trgTime.SetTime(timeStamp);
-        return this;
-    }
-
-    public AXHandshake SetShoutOutLim(int lim)
-    {
-        // how many times should user be called for, per shout out?
-        _trgTolerance.SetMaxRepeats(lim);
-        return this;
-    }
-
-    public AXHandshake SetHandShake(Responder responder)
-    {
-        // which responses would acknowledge the shout-out?
-        // such as *see default handshakes for examples suggestions
-        _shoutout.Handshake = responder;
-        return this;
-    }
-
-    public AXHandshake SetDripperPercent(int n)
-    {
-        // hen shout out to user how frequent will it be?
-        _dripper.SetLimit(n);
-        return this;
-    }
-
-    public AXHandshake SetUserName(string userName)
-    {
-        _userName = userName;
-        return this;
-    }
-
-    // getters
-    public string GetUserName()
-    {
-        return _userName;
-    }
-
-    public bool Engage(string ear)
-    {
-        if (_trgTime.Alarm())
-        {
-            _trgTolerance.Reset();
-        }
-        // stop shout out
-        if (_shoutout.Engage(ear))
-        {
-            _trgTolerance.Disable();
-            return true;
-        }
-        return false;
-    }
-
-    public bool Trigger()
-    {
-        if (_trgTolerance.Trigger())
-        {
-            if (_dripper.Drip())
-            {
-                _shoutout.Activate();
                 return true;
             }
         }
@@ -4665,55 +3989,12 @@ public class Differ
         _powerLevel = pl;
     }
 }
-public class ChangeDetector
-{
-    private readonly string A;
-    private readonly string B;
-    private int _previous = -1;
 
-    public ChangeDetector(string a, string b)
-    {
-        A = a;
-        B = b;
-    }
-
-    public int DetectChange(string ear)
-    {
-        // a->b return 2; b->a return 1; else return 0
-        if (string.IsNullOrEmpty(ear))
-        {
-            return 0;
-        }
-        int current;
-        if (ear.Contains(A))
-        {
-            current = 1;
-        }
-        else if (ear.Contains(B))
-        {
-            current = 2;
-        }
-        else
-        {
-            return 0;
-        }
-        int result = 0;
-        if ((current == 1) && (_previous == 2))
-        {
-            result = 1;
-        }
-        if ((current == 2) && (_previous == 1))
-        {
-            result = 2;
-        }
-        _previous = current;
-        return result;
-    }
-}
-
+#endregion
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║                         LEARNABILITY                                   ║
 // ╚════════════════════════════════════════════════════════════════════════╝
+#region LEARNABILITY
 
 public class SpiderSense
 {
@@ -4920,9 +4201,11 @@ public class Catche
     }
 }
 
+#endregion
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║                            MISCELLANEOUS                               ║
 // ╚════════════════════════════════════════════════════════════════════════╝
+#region MISC
 
 public class AXKeyValuePair
 {
@@ -5065,3 +4348,247 @@ public class AXNightRider
         }
     }
 }
+
+#endregion
+// ╔════════════════════════════════════════════════════════════════════════╗
+// ║                            UNDER USE                                   ║
+// ╚════════════════════════════════════════════════════════════════════════╝
+#region underuse
+
+public class DeepCopier
+{
+    public static List<string> CopyList(List<string> original)
+    {
+        var deepCopy = new List<string>();
+        foreach (var item in original)
+        {
+            deepCopy.Add(item);
+        }
+        return deepCopy;
+    }
+
+    public static List<int> CopyListOfInts(List<int> original)
+    {
+        var deepCopy = new List<int>();
+        foreach (var item in original)
+        {
+            deepCopy.Add(item);
+        }
+        return deepCopy;
+    }
+}
+
+// the PlayGround cls is not a core class but very useful
+public enum EnumTimes
+{
+    DATE,
+    DAY,
+    YEAR,
+    HOUR,
+    MINUTES,
+    SECONDS
+}
+public class EmoDetectorCurious : Responder
+{
+    public EmoDetectorCurious() : base("why", "where", "when", "how", "who", "which", "whose", "what")
+    {
+    }
+
+    public bool IsCurious(string item)
+    {
+        return StrContainsResponse(item);
+    }
+}
+public class EmoDetectorHappy : Responder
+{
+    public EmoDetectorHappy() : base("good", "awesome", "great", "happy")
+    {
+    }
+
+    public bool IsHappy(string item)
+    {
+        return StrContainsResponse(item);
+    }
+}
+public class EmoDetectorStressed : Responder
+{
+    public EmoDetectorStressed() : base("ouch", "help", "dough")
+    {
+    }
+
+    public bool IsStressed(string item)
+    {
+        return StrContainsResponse(item);
+    }
+}
+public class Map
+{
+    private Dictionary<string, string> _pointDescription = new Dictionary<string, string>();
+    private Dictionary<string, string> _descriptionPoint = new Dictionary<string, string>();
+    private LGPointInt _currentPosition = new LGPointInt(0, 0);
+
+    public Map()
+    {
+    }
+
+    public void Reset()
+    {
+        // sleep location is considered (0,0) location
+        _currentPosition.Reset();
+    }
+
+    public void MoveBy(int x, int y)
+    {
+        // shift current position
+        _currentPosition.Shift(x, y);
+    }
+
+    public void MoveTo(string location)
+    {
+        // use this when the AI is returning home
+        if (_descriptionPoint.ContainsKey(location))
+        {
+            string value = _descriptionPoint[location];
+            LGPointInt p1 = RegexUtil.PointRegex(value);
+            _currentPosition.X = p1.X;
+            _currentPosition.Y = p1.Y;
+        }
+    }
+
+    public void Write(string description)
+    {
+        // location name or item description will be
+        // saved on the map on the current point position
+        string pointStr = _currentPosition.ToString();
+        _pointDescription[pointStr] = description;
+        _descriptionPoint[description] = pointStr;
+    }
+
+    public string Read()
+    {
+        // read place description
+        string temp = _currentPosition.ToString();
+        if (!_pointDescription.ContainsKey(temp))
+        {
+            return "null";
+        }
+        return _pointDescription[temp];
+    }
+
+    public string ReadPoint(LGPointInt p1)
+    {
+        // used for predition of upcoming locations
+        // returns: what is the location name at point
+        string temp = p1.ToString();
+        if (!_pointDescription.ContainsKey(temp))
+        {
+            return "null";
+        }
+        return _pointDescription[temp];
+    }
+
+    public string LocationCoordinate(string description)
+    {
+        // get location coordinate
+        if (!_descriptionPoint.ContainsKey(description))
+        {
+            return "null";
+        }
+        return _descriptionPoint[description];
+    }
+}
+public class OutputDripper : Cycler
+{
+    // drips true once every limit times
+    public OutputDripper(int limit) : base(limit)
+    {
+        // set limit to 1 for on off effect
+    }
+
+    public bool Drip()
+    {
+        return CycleCount() == 0;
+    }
+
+    public void SetLimit(int lim)
+    {
+        Limit = lim;
+    }
+}
+
+// getOrDefault (function): C# has no free functions, so it is housed in AXStrOrDefault
+public static class AXStrOrDefault
+{
+    public static string GetOrDefault(string str1, string default1)
+    {
+        return str1 == "" ? default1 : str1;
+    }
+}
+public class DBAntiGlitch
+{
+    // prevents database hacks with livingrimoire naming convensions
+    public static bool StartsWithTrigger(string s)
+    {
+        string lower = s.ToLower();
+        return lower.StartsWith("ah", StringComparison.Ordinal)
+            || lower.StartsWith("di", StringComparison.Ordinal)
+            || lower.StartsWith("da", StringComparison.Ordinal);
+    }
+}
+public class Sarcophagus
+{
+    private HashSet<string> _shieldedItems = new HashSet<string>();
+
+    public Sarcophagus()
+    {
+        // Initialize the sarcophagus with an empty set of shielded items.
+    }
+
+    public HashSet<string> ShieldedItems
+    {
+        // Return a copy of the shielded items set (read-only access).
+        get
+        {
+            return new HashSet<string>(_shieldedItems);
+        }
+    }
+
+    public bool Shield(string inputStr)
+    {
+        // Returns true if the input string contains any item from the shielded set.
+        foreach (var item in _shieldedItems)
+        {
+            if (inputStr.Contains(item))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void AddItem(string item)
+    {
+        _shieldedItems.Add(item);
+    }
+
+    public bool AddItemViaRegex(string item)
+    {
+        string pattern = "do not say (\\w+)";
+        var match = Regex.Match(item, pattern, RegexOptions.IgnoreCase);
+        if (match.Success)
+        {
+            string actualWord = match.Groups[1].Value;
+            _shieldedItems.Add(actualWord);
+            return true;
+        }
+        return false;
+    }
+
+    public void ClearItems()
+    {
+        // Clear all items from the shielded set.
+        _shieldedItems.Clear();
+    }
+}
+
+#endregion
