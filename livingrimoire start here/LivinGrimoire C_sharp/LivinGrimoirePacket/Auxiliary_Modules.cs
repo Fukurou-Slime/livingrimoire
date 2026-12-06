@@ -97,7 +97,6 @@ using System.Linq;
 // │ 🎛️ OUTPUT MANAGEMENT       │
 // └────────────────────────────┘
 // - LimUniqueResponder
-// - WeightedResponder
 // - PercentDripper
 // - AXTimeContextResponder
 // - Magic8Ball
@@ -120,7 +119,6 @@ using System.Linq;
 // ┌────────────────────────────┐
 // │ 🧿 MISCELLANEOUS           │
 // └────────────────────────────┘
-// - AXKeyValuePair
 // - CombinatoricalUtils
 // - AXNightRider
 
@@ -3673,101 +3671,6 @@ public class LimUniqueResponder
     }
 }
 
-public class WeightedResponder
-{
-    private List<string> responses;
-    private readonly int lim;
-
-    public WeightedResponder(int lim)
-    {
-        responses = new List<string>();
-        this.lim = lim;
-    }
-
-    public string GetAResponse()
-    {
-        int size = responses.Count;
-        if (size == 0) return "";
-
-        int totalWeight = 0;
-        int[] weights = new int[size];
-        for (int i = 0; i < size; i++)
-        {
-            weights[i] = i + 1;
-            totalWeight += weights[i];
-        }
-
-        Random rnd = new Random();
-        int pick = rnd.Next(totalWeight);
-
-        int cumulative = 0;
-        for (int i = 0; i < size; i++)
-        {
-            cumulative += weights[i];
-            if (pick < cumulative)
-                return responses[i];
-        }
-
-        return responses[size - 1];
-    }
-
-    public bool ResponsesContainsStr(string item)
-    {
-        return responses.Contains(item);
-    }
-
-    public bool StrContainsResponse(string item)
-    {
-        foreach (string response in responses)
-        {
-            if (string.IsNullOrEmpty(response)) continue;
-            if (item.Contains(response)) return true;
-        }
-        return false;
-    }
-
-    public void AddResponse(string s1)
-    {
-        if (responses.Contains(s1))
-        {
-            responses.Remove(s1);
-            responses.Add(s1);
-            return;
-        }
-        if (responses.Count > lim - 1)
-        {
-            responses.RemoveAt(0);
-        }
-        responses.Add(s1);
-    }
-
-    public void AddResponses(params string[] replies)
-    {
-        foreach (string value in replies)
-        {
-            AddResponse(value);
-        }
-    }
-
-    public string GetSavableStr()
-    {
-        return string.Join("_", responses);
-    }
-
-    public string GetLastItem()
-    {
-        if (responses.Count == 0) return "";
-        return responses[responses.Count - 1];
-    }
-
-    public WeightedResponder CloneObj()
-    {
-        WeightedResponder clonedResponder = new WeightedResponder(this.lim);
-        clonedResponder.responses = new List<string>(this.responses);
-        return clonedResponder;
-    }
-}
-
 public class PercentDripper
 {
     private int _limit;
@@ -4206,43 +4109,6 @@ public class Catche
 // ║                            MISCELLANEOUS                               ║
 // ╚════════════════════════════════════════════════════════════════════════╝
 #region MISC
-
-public class AXKeyValuePair
-{
-    public string Key;
-    public string Value;
-
-    public AXKeyValuePair(string key = "", string value = "")
-    {
-        Key = key;
-        Value = value;
-    }
-
-    public string GetKey()
-    {
-        return Key;
-    }
-
-    public void SetKey(string key)
-    {
-        Key = key;
-    }
-
-    public string GetValue()
-    {
-        return Value;
-    }
-
-    public void SetValue(string value)
-    {
-        Value = value;
-    }
-
-    public override string ToString()
-    {
-        return $"{Key};{Value}";
-    }
-}
 public class CombinatoricalUtils
 {
     private List<string> _result = new List<string>();

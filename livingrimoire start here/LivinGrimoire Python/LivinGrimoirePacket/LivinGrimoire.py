@@ -399,12 +399,6 @@ class Lobe:
         # use this for telepathic communication between different lobe objects
         self._kokoro = kokoro
 
-    def get_skill_list(self) -> list[str]:
-        result: list[str] = []
-        for skill in self.dClasses:
-            result.append(skill.__class__.__name__)
-        return result
-
     def get_fused_skills(self) -> list[Skill]:
         """Returns a fusion list containing both dClasses (regular skills) and cts_skills (continuous skills)."""
         return self.dClasses + self.cts_skills

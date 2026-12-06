@@ -182,6 +182,10 @@ class PopulatorFunc:
         # True = handled the line, stops the populator loop. False = not mine
         return False
 
+    def reset(self) -> None:
+        # forget per-conversation state (e.g. a remembered previous line); called by RailPunk.flush()
+        pass
+
 
 # ╔════════════════════════════════════════════════════════════════════════╗
 # ║                              RAILPUNK                                  ║
@@ -197,8 +201,8 @@ class RailPunk:
         self.eliza_wrapper: ElizaDBWrapper | None = ElizaDBWrapper() if db is not None else None
         self.skip = False  # True after a reply(), makes the next monolog take an extra step
         self.removables: set[str] = Tokenizer.exclusions  # filler words dropped when building canonical keys
-        self.populators: list[PopulatorFunc] = []  # ordered: specific first, broad last
-        self.add_populator(KeysFunnel())  # default populator: indexes lines by their canonical key
+        # ordered: specific first, broad last. starts empty: every populator is an add-on (KeysFunnel included)
+        self.populators: list[PopulatorFunc] = []
 
     # ---------- populators ----------
 
@@ -210,7 +214,7 @@ class RailPunk:
                 if triggering.populate(self, func.example):
                     pos = i  # this one would eat my example, so I go before it
                     break
-            self.flush()  # wipe whatever the test calls learned
+            self.flush()  # wipe whatever the test calls learned (pairs + populator state)
         self.populators.insert(pos, func)
 
     def _populate(self, str1: str):
@@ -304,6 +308,8 @@ class RailPunk:
         self.skip = False
         if self.eliza_wrapper is not None:
             self.eliza_wrapper.clear()  # forget which keys were already loaded from the DB
+        for p in self.populators:
+            p.reset()  # populators forget their per-conversation state too
 
     def clear(self):
         """Wipe in-memory state, and DB-backed state if this instance has a DB."""
@@ -319,6 +325,7 @@ class RailPunk:
 # INDEXING
 
 class KeysFunnel(PopulatorFunc):
+    # add this populator FIRST: a populator placed after one that handles a line never sees that line
     def __init__(self):
         super().__init__()
         self.context = "standby"
@@ -329,6 +336,63 @@ class KeysFunnel(PopulatorFunc):
         railbot.learn_key_value(Tokenizer.canonical_key(self.context, Tokenizer.exclusions), str1)
         self.context = str1
         return False  # indexer: never stops the loop
+
+    def reset(self) -> None:
+        self.context = "standby"
+
+class CyberFunnel(PopulatorFunc):
+    # like KeysFunnel, but every stored reply is converted to cyberpunk speech,
+    # and each reply is stored under two keys: the regular previous line and its cyberpunk version.
+    # add this populator FIRST: a populator placed after one that handles a line never sees that line
+    lingo: dict[str, str] = {
+        "friend": "choom", "friends": "chooms", "dude": "choom", "dudes": "chooms",
+        "buddy": "choom", "pal": "choom", "bro": "choom", "mate": "choom",
+        "details": "deets", "info": "deets", "information": "deets",
+        "leave": "delta", "let's go": "let's delta", "lets go": "lets delta",
+        "money": "eddies", "cash": "eddies", "dollars": "eddies",
+        "great": "preem", "awesome": "preem", "excellent": "preem", "amazing": "preem",
+        "cool": "nova",
+        "idiot": "gonk", "idiots": "gonks", "fool": "gonk", "moron": "gonk",
+        "kill": "flatline", "killed": "flatlined", "die": "flatline", "died": "flatlined", "dead": "flatlined",
+        "steal": "klep", "stole": "klepped", "stolen": "klepped",
+        "police": "badges", "cop": "badge", "cops": "badges",
+        "doctor": "ripperdoc", "surgeon": "ripperdoc",
+        "hacker": "netrunner", "hackers": "netrunners",
+        "mercenary": "merc", "mercenaries": "mercs",
+        "job": "gig", "jobs": "gigs", "mission": "gig",
+        "gun": "iron", "guns": "iron",
+        "implants": "chrome", "cyberware": "chrome",
+        "corporate": "corpo", "corporation": "corp",
+        "computer": "deck", "internet": "net",
+        "girlfriend": "input", "boyfriend": "output",
+        "newspaper": "screamsheet", "cyborg": "borg",
+        "real world": "meatspace", "name": "handle",
+    }
+
+    def __init__(self):
+        super().__init__()
+        self.context = "standby"
+        keys = sorted(self.lingo, key=len, reverse=True)  # longest first, so phrases win over single words
+        self._pattern = re.compile(r"\b(" + "|".join(map(re.escape, keys)) + r")\b", re.IGNORECASE)
+
+    def to_cyber(self, text: str) -> str:
+        # swap every known word/phrase for its cyberpunk version
+        return self._pattern.sub(lambda m: self.lingo[m.group(1).lower()], text)
+
+    def populate(self, railbot: RailPunk, str1: str) -> bool:
+        if len(str1) == 0:
+            return False
+        reply = self.to_cyber(str1)
+        key = Tokenizer.canonical_key(self.context, Tokenizer.exclusions)
+        cyber_key = Tokenizer.canonical_key(self.to_cyber(self.context), Tokenizer.exclusions)
+        railbot.learn_key_value(key, reply)  # regular input -> cyberpunk reply
+        if cyber_key != key:
+            railbot.learn_key_value(cyber_key, reply)  # cyberpunk input -> cyberpunk reply
+        self.context = str1
+        return False  # indexer: never stops the loop
+
+    def reset(self) -> None:
+        self.context = "standby"
 
 
 # CALC
@@ -699,3 +763,46 @@ class Walkthrough(PopulatorFunc):
             return False
         railbot.learn_key_value(f'{param1} walkthrough', match.group(1))
         return True
+
+# speech output mods:
+
+class CyberSpeak:
+    # regular word/phrase -> cyberpunk word/phrase (edit freely, keep the keys lowercase)
+    lingo: dict[str, str] = {
+        "friend": "choom", "friends": "chooms", "dude": "choom", "dudes": "chooms",
+        "buddy": "choom", "pal": "choom", "bro": "choom", "mate": "choom",
+        "details": "deets", "info": "deets", "information": "deets",
+        "leave": "delta", "let's go": "let's delta", "lets go": "lets delta",
+        "money": "eddies", "cash": "eddies", "dollars": "eddies",
+        "great": "preem", "awesome": "preem", "excellent": "preem", "amazing": "preem",
+        "cool": "nova",
+        "idiot": "gonk", "idiots": "gonks", "fool": "gonk", "moron": "gonk",
+        "kill": "flatline", "killed": "flatlined", "die": "flatline", "died": "flatlined", "dead": "flatlined",
+        "steal": "klep", "stole": "klepped", "stolen": "klepped",
+        "police": "badges", "cop": "badge", "cops": "badges",
+        "doctor": "ripperdoc", "surgeon": "ripperdoc",
+        "hacker": "netrunner", "hackers": "netrunners",
+        "mercenary": "merc", "mercenaries": "mercs",
+        "job": "gig", "jobs": "gigs", "mission": "gig",
+        "gun": "iron", "guns": "iron",
+        "implants": "chrome", "cyberware": "chrome",
+        "corporate": "corpo", "corporation": "corp",
+        "computer": "deck", "internet": "net",
+        "newspaper": "screamsheet", "cyborg": "borg",
+        "real world": "meatspace", "name": "handle",
+    }
+
+    @staticmethod
+    def convert(text: str) -> str:
+        # swap every known word/phrase for its cyberpunk version
+        if not text:
+            return text
+        keys = sorted(CyberSpeak.lingo, key=len, reverse=True)  # longest first, so phrases win over single words
+        pattern = r"\b(" + "|".join(map(re.escape, keys)) + r")\b"
+
+        def swap(m: re.Match) -> str:
+            word = m.group(1)
+            cyber = CyberSpeak.lingo[word.lower()]
+            return cyber.capitalize() if word[0].isupper() else cyber  # keep a leading capital
+
+        return re.sub(pattern, swap, text, flags=re.IGNORECASE)

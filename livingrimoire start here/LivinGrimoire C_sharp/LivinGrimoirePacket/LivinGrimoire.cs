@@ -426,14 +426,6 @@ public class Lobe
     public Kokoro GetKokoro() => _kokoro;
     public void SetKokoro(Kokoro kokoro) => _kokoro = kokoro;
 
-    public List<string> GetSkillList()
-    {
-        var result = new List<string>();
-        foreach (var skill in _dClasses)
-            result.Add(skill.GetType().Name);
-        return result;
-    }
-
     public List<Skill> GetFusedSkills()
     {
         var all = new List<Skill>(_dClasses);

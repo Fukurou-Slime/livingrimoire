@@ -103,15 +103,25 @@ class AHDay(Skill):
             self.engaged = False
 
 
+import time  # for AHAware birth timestamp (add to the module imports)
+
+
 class AHAware(Skill):
-    # extracts meta data for equipped skills
-    def __init__(self, brain: Brain, name: str, summoner="user"):
+    # the AI's sense of self: name, summoner (persisted), goal, age (persisted birth time),
+    # plus metadata about its equipped skills (describe, count, remove, restore)
+    def __init__(self, brain: Brain, name: str, summoner: str = "user",
+                 goal: str = "to nurse and protect", rebirth: bool = False):
         super().__init__()
-        self.lobe: Lobe = brain.logicLobe
         self.brain: Brain = brain
+        self.lobe: Lobe = brain.logicLobe
         self.name: str = name
-        self.summoner: str = summoner
-        self.skills: list[str] = []
+        self.summoner: str = summoner  # a saved summoner (if any) overrides this in manifest
+        self.goal: str = goal
+        self.rebirth: bool = rebirth  # True: ignore the saved birth time and start a new one (applies once)
+        self.birth: int = int(time.time())  # a saved birth time (if any) overrides this in manifest
+        self._summoner_key: str = f"{self.skill_name}_{self.name}_summoner"
+        self._birth_key: str = f"{self.skill_name}_{self.name}_birth"
+
         self.replies: Responder = Responder("Da, what's happening?", f'You speak to {self.name}?',
                                             f"Slav {self.name} at your service!", "What's cooking, comrade?",
                                             f"{self.name} is listening!", "Yes, babushka?",
@@ -137,50 +147,179 @@ class AHAware(Skill):
                                             "Is it a trick, or something slick?", "What's the deal, my peel?",
                                             "Is it a race, or just a chase?", "What's the story, my glory?")
         self.ggReplies: Responder = Responder("meow", "oooweee", "chi", "yes i am", "nuzzles you", "thanks", "prrr")
-        self._call: str = f'hey {self.name}'
-        self._ggFunnel: AXFunnel = AXFunnel("good girl")
-        self._ggFunnel.addK("what can you do").addK("skill triggers").addK("remove skill").addK("restore skills") \
-            .addK("what is your name").addK("name summoner").addK("how do you feel").addK(self.name).addK("test") \
-            .addK("good girl").addK(self._call)
-        self.skillDex = None
-        self.skill_for_info: int = 0
+
+        # skill description state
+        self.skillDex: UniqueRandomGenerator | None = None  # random pool, rebuilt when the skill count changes
+        self._dex_size: int = 0
+        # a reference, not an index: other skills adding/removing skills can't shift it to a different skill
+        self.skill_for_info: Skill | None = None
         self._removedSkills: list[Skill] = []
 
-    def input(self, ear, skin, eye):
-        match self._ggFunnel.funnel(ear):
-            case "what can you do":
-                if self.skillDex is None:
-                    self.skillDex = UniqueRandomGenerator(len(self.lobe.get_skill_list()))
-                self.skill_for_info = self.skillDex.get_unique_random()
-                self.setSimpleAlg(f'{self.lobe.dClasses[self.skill_for_info].__class__.__name__} {self.lobe.dClasses[self.skill_for_info].skillNotes("notes")}')
-            case "skill triggers":
-                self.setSimpleAlg(self.lobe.dClasses[self.skill_for_info].skillNotes("triggers"))
-            case "remove skill":
-                skillToRemove = self.lobe.dClasses[self.skill_for_info]
-                self._removedSkills.append(skillToRemove)
-                self.skillDex = None
-                self.skill_for_info = 0
-                self.algPartsFusion(4, APSkillRemover(self.brain, skillToRemove))
-                self.setSimpleAlg("skill removed")
-            case "restore skills":
-                parts = [APSkillAdder(self.brain, skill) for skill in self._removedSkills]
-                self._removedSkills.clear()
-                self.algPartsFusion(4, *parts)
-                self.setSimpleAlg("all skills have been restored")
-            case "what is your name":
-                self.setSimpleAlg(self.name)
-            case "name summoner":
-                self.setSimpleAlg(self.summoner)
-            case "how do you feel":
-                self.getKokoro().toHeart["last_ap"] = self.lobe.getSoulEmotion()
-            case self.name:
-                self.setSimpleAlg(self.replies.getAResponse())
-            case "test":
-                self.setSimpleAlg(self.replies.getAResponse())
-            case "good girl":
-                self.algPartsFusion(4, APHappy(self.ggReplies.getAResponse()))
-            case self._call:
-                self.setSimpleAlg(self.replies.getAResponse())
+        # phrase -> handler. a phrase matches when it appears inside the (lowercased) input.
+        # order matters: the first match wins.
+        self._commands = [
+            ("what can you do", self._cmd_what_can_you_do),
+            ("skill triggers", self._cmd_skill_triggers),
+            ("remove skill", self._cmd_remove_skill),
+            ("restore skills", self._cmd_restore_skills),
+            ("what is your name", self._cmd_name),
+            ("name summoner", self._cmd_summoner),
+            ("what is your goal", self._cmd_goal),
+            ("how many skills do you have", self._cmd_skill_count),
+            ("how old are you", self._cmd_age),
+            ("how do you feel", self._cmd_feel),
+            ("good girl", self._cmd_good_girl),
+        ]
+
+    # ---------- life cycle ----------
+
+    def manifest(self):
+        # restore the persisted self (needs a real database to survive restarts)
+        db = self._kokoro.grimoireMemento
+        saved_summoner = db.load(self._summoner_key).strip()
+        if saved_summoner and saved_summoner != "null":
+            self.summoner = saved_summoner
+        saved_birth = "" if self.rebirth else db.load(self._birth_key).strip()
+        self.rebirth = False  # one-shot: re-adding this skill later must not reset the age again
+        if saved_birth.isdigit():
+            self.birth = int(saved_birth)
+        else:
+            # first run (or rebirth): this is the moment of birth
+            self.birth = int(time.time())
+            db.save(self._birth_key, str(self.birth))
+
+    # ---------- helpers ----------
+
+    @staticmethod
+    def _unit(n: int, word: str) -> str:
+        return f"{n} {word}{'' if n == 1 else 's'}"
+
+    def _age_text(self) -> str:
+        secs = max(0, int(time.time()) - self.birth)
+        days, rem = divmod(secs, 86400)
+        hours, rem = divmod(rem, 3600)
+        minutes = rem // 60
+        if days:
+            age = f"{self._unit(days, 'day')} and {self._unit(hours, 'hour')}"
+        elif hours:
+            age = f"{self._unit(hours, 'hour')} and {self._unit(minutes, 'minute')}"
+        elif minutes:
+            age = self._unit(minutes, 'minute')
+        else:
+            age = "less than a minute"
+        return f"i am {age} old"
+
+    def _skill_count(self) -> int:
+        lobes = (self.brain.logicLobe, self.brain.hardwareLobe, self.brain.ear, self.brain.skin, self.brain.eye)
+        return sum(len(lobe.get_fused_skills()) for lobe in lobes)
+
+    def _pick_skill(self) -> Skill | None:
+        skills = self.lobe.dClasses
+        n = len(skills)
+        if n == 0:
+            return None
+        if self.skillDex is None or self._dex_size != n:
+            self.skillDex = UniqueRandomGenerator(n)
+            self._dex_size = n
+        return skills[self.skillDex.get_unique_random()]
+
+    # ---------- commands ----------
+
+    def _cmd_what_can_you_do(self):
+        skill = self._pick_skill()
+        if skill is None:
+            self.setSimpleAlg("no skills equipped")
+            return
+        self.skill_for_info = skill
+        self.setSimpleAlg(f'{skill.skill_name} {skill.skillNotes("notes")}')
+
+    def _cmd_skill_triggers(self):
+        if self.skill_for_info is None:
+            self.setSimpleAlg("ask what can you do first")
+        else:
+            self.setSimpleAlg(self.skill_for_info.skillNotes("triggers"))
+
+    def _cmd_remove_skill(self):
+        skill = self.skill_for_info
+        if skill is None:
+            self.setSimpleAlg("no skill selected")
+        elif skill is self:
+            self.setSimpleAlg("i can not remove myself")
+        elif not self.brain.contains_skill(skill):
+            # something else already unequipped it, don't queue it for restore
+            self.skill_for_info = None
+            self.setSimpleAlg("that skill is already gone")
+        else:
+            self._removedSkills.append(skill)
+            self.skillDex = None
+            self.skill_for_info = None
+            self.algPartsFusion(4, APSkillRemover(self.brain, skill), APVerbatim("skill removed"))
+
+    def _cmd_restore_skills(self):
+        if not self._removedSkills:
+            self.setSimpleAlg("nothing to restore")
+            return
+        skills = list(self._removedSkills)
+        self._removedSkills.clear()
+        self.algPartsFusion(4, APAddUniqueSkills(self.brain, *skills),
+                            APVerbatim("all skills have been restored"))
+
+    def _cmd_name(self):
+        self.setSimpleAlg(self.name)
+
+    def _cmd_summoner(self):
+        self.setSimpleAlg(self.summoner)
+
+    def _cmd_goal(self):
+        self.setSimpleAlg(f"my goal is {self.goal}")
+
+    def _cmd_skill_count(self):
+        self.setSimpleAlg(f"i have {self._skill_count()} skills equipped")
+
+    def _cmd_age(self):
+        self.setSimpleAlg(self._age_text())
+
+    def _cmd_feel(self):
+        self.getKokoro().toHeart["last_ap"] = self.lobe.getSoulEmotion()
+
+    def _cmd_good_girl(self):
+        self.algPartsFusion(4, APHappy(self.ggReplies.getAResponse()))
+
+    # ---------- input ----------
+
+    def input(self, ear: str, skin: str, eye: str):
+        text = " ".join(ear.lower().split())
+        if not text:
+            return
+
+        # "new summoner <name>" carries a value, so it is parsed on its own
+        prefix = "new summoner "
+        if text.startswith(prefix):
+            new_summoner = " ".join(ear.split())[len(prefix):].strip()
+            if new_summoner:
+                self.summoner = new_summoner
+                self._kokoro.grimoireMemento.save(self._summoner_key, new_summoner)
+                self.setSimpleAlg(f"my summoner is now {new_summoner}")
+            return
+
+        for phrase, handler in self._commands:
+            if phrase in text:
+                handler()
+                return
+
+        # being called by name: matches the name as a whole word, so a short name
+        # can't hijack other phrases, and "test" is a plain responder check
+        words = [w.strip(".,!?;:") for w in text.split()]
+        if text == "test" or self.name.lower() in words or f"hey {self.name.lower()}" in text:
+            self.setSimpleAlg(self.replies.getAResponse())
+
+    def skillNotes(self, param: str) -> str:
+        if param == "notes":
+            return "knows its name, goal, age, summoner and skills, can remove and restore skills"
+        elif param == "triggers":
+            return ("what can you do, skill triggers, remove skill, restore skills, what is your goal, "
+                    "how old are you, how many skills do you have, new summoner")
+        return "note unavailable"
 
 
 class AHPassword(Skill):
