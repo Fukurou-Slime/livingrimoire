@@ -567,9 +567,9 @@ class XYPatternLearner(PopulatorFunc):
 
     @staticmethod
     def _tmpl_to_regex(tmpl: str) -> re.Pattern | None:
-        if len(re.findall(r"\bx\b", tmpl)) > 1 or len(re.findall(r"\by\b", tmpl)) > 1:
-            return None
-        if not re.search(r"\b[xy]\b", tmpl):
+        # the trigger must hold exactly one x and exactly one y
+        # (one variable triggers belong to XOnlyPatternLearner)
+        if len(re.findall(r"\bx\b", tmpl)) != 1 or len(re.findall(r"\by\b", tmpl)) != 1:
             return None
         parts = re.split(r"\b([xy])\b", tmpl)
         out = []

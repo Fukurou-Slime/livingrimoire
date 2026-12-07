@@ -1,6 +1,7 @@
 ﻿using System; // for TimeGate
 using System.Text.RegularExpressions;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using System.Linq;
 
@@ -241,6 +242,7 @@ public class AXLMorseCode
 }
 public class AXNeuroSama
 {
+    // the higher the rate the less likely to decorate outputs
     private int _rate;
     private Responder _nyaa;
     private DrawRnd _rnd;
@@ -314,13 +316,14 @@ public class AXStringSplit
 }
 public class PhraseInflector
 {
+    // Maps for pronoun and verb inflection
     public static Dictionary<string, string> InflectionMap = new Dictionary<string, string>
     {
         {"i", "you"},
         {"me", "you"},
         {"my", "your"},
         {"mine", "yours"},
-        {"you", "i"},
+        {"you", "i"}, // Default inflection
         {"your", "my"},
         {"yours", "mine"},
         {"am", "are"},
@@ -352,12 +355,14 @@ public class PhraseInflector
         {
             string word = words[i];
             string lowerWord = word.ToLower();
-            string inflectedWord = word;
+            string inflectedWord = word; // Default to original word
 
+            // Check if word needs inflection
             if (InflectionMap.ContainsKey(lowerWord))
             {
                 inflectedWord = InflectionMap[lowerWord];
 
+                // Special case for "you"
                 if (lowerWord == "you")
                 {
                     if (i == words.Length - 1 || (i > 0 && IsVerb(words[i - 1].ToLower())))
@@ -392,113 +397,130 @@ public class PhraseInflector
 
 public class TimeUtils
 {
+    // index 0 = sunday (ConvertToDay uses 1 = sunday ... 7 = saturday)
+    private static readonly string[] WeekDays =
+    {
+        "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
+    };
+
+    private static readonly string[] MonthNames =
+    {
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    };
+
+    private static readonly string[] DayOfMonth =
+    {
+        "first of", "second of", "third of", "fourth of", "fifth of", "sixth of",
+        "seventh of", "eighth of", "ninth of", "tenth of", "eleventh of", "twelfth of",
+        "thirteenth of", "fourteenth of", "fifteenth of", "sixteenth of", "seventeenth of",
+        "eighteenth of", "nineteenth of", "twentieth of", "twenty-first of", "twenty-second of",
+        "twenty-third of", "twenty-fourth of", "twenty-fifth of", "twenty-sixth of",
+        "twenty-seventh of", "twenty-eighth of", "twenty-ninth of", "thirtieth of",
+        "thirty-first of"
+    };
+
     public static string GetCurrentTimeStamp()
     {
-        // Get the current time
-        DateTime currentTime = DateTime.Now;
-
-        // Format the time as "HH:mm"
-        string formattedTime = currentTime.ToString("HH:mm");
-
-        // Return the formatted time
-        return formattedTime;
+        // This method returns the current time (h:mm), the hour has no leading zero: 9:05
+        return DateTime.Now.ToString("H:mm", CultureInfo.InvariantCulture);
     }
+
     public static int GetMonthAsInt()
     {
-        // Get the current date
-        DateTime currentDate = DateTime.Now;
-
-        // Extract the month part
-        int currentMonth = currentDate.Month;
-
-        // Return the month as an integer
-        return currentMonth;
+        // This method returns the current month (MM)
+        return DateTime.Now.Month;
     }
 
     public static int GetDayOfTheMonthAsInt()
     {
-        // Get the current date
-        DateTime currentDate = DateTime.Now;
+        // This method returns the current day (dd)
+        return DateTime.Now.Day;
+    }
 
-        // Extract the day of the month
-        int dayOfMonth = currentDate.Day;
-
-        // Return the day as an integer
-        return dayOfMonth;
+    public static int GetYearAsInt()
+    {
+        // This method returns the current year (yyyy)
+        return DateTime.Now.Year;
     }
 
     public static int GetCurrentYear()
     {
-        int currentYear = DateTime.Now.Year;
-        return currentYear;
+        // kept for existing C# code, same as GetYearAsInt
+        return GetYearAsInt();
     }
 
-    public static string GetMinutes()
+    public static int GetDayAsInt()
     {
-        // Get the current time
-        DateTime currentTime = DateTime.Now;
-
-        // Extract the minutes part
-        string minutes = currentTime.ToString("mm");
-
-        // Return the minutes as a string
-        return minutes;
-    }
-    public static string GetSeconds()
-    {
-        // Get the current time
-        DateTime currentTime = DateTime.Now;
-
-        // Extract the seconds part
-        string seconds = currentTime.ToString("ss");
-
-        // Return the seconds as a string
-        return seconds;
+        // This method returns the current day of the week, monday = 1 ... sunday = 7
+        int day = (int)DateTime.Now.DayOfWeek;
+        return day == 0 ? 7 : day;
     }
 
     public static int GetCurrentDayOfWeekAsInt()
     {
-        // Get the current culture
-        System.Globalization.CultureInfo myCulture = System.Globalization.CultureInfo.CurrentCulture;
+        // kept for existing C# code: sunday = 1 ... saturday = 7 (same numbering as ConvertToDay)
+        return (int)DateTime.Now.DayOfWeek + 1;
+    }
 
-        // Get the day of the week for today
-        DayOfWeek dayOfWeek = myCulture.Calendar.GetDayOfWeek(DateTime.Today);
+    public static string GetMinutes()
+    {
+        // This method returns the current minutes
+        return DateTime.Now.Minute.ToString();
+    }
 
-        // Convert to an integer (1 to 7)
-        int dayNumber = (int)dayOfWeek + 1;
-
-        // Handle Sunday (7) as a special case
-        if (dayNumber == 8)
-        {
-            dayNumber = 1;
-        }
-
-        return dayNumber;
+    public static string GetSeconds()
+    {
+        // This method returns the current seconds
+        return DateTime.Now.Second.ToString();
     }
 
     public static string GetDayOfDWeek()
     {
-        int n = GetCurrentDayOfWeekAsInt();
-        switch (n)
+        // This method returns the current day of the week as a word (monday, ...)
+        return WeekDays[(int)DateTime.Now.DayOfWeek];
+    }
+
+    public static string TranslateMonth(int month1)
+    {
+        if (month1 < 1 || month1 > 12)
         {
-            case 1:
-                return "sunday";
-            case 2:
-                return "monday";
-            case 3:
-                return "tuesday";
-            case 4:
-                return "wednesday";
-            case 5:
-                return "thursday";
-            case 6:
-                return "friday";
-            case 7:
-                return "saturday";
+            return "Invalid Month";
+        }
+        return MonthNames[month1 - 1];
+    }
+
+    public static string TranslateMonthDay(int day1)
+    {
+        // This method returns the day of the month as words (first of, ...)
+        if (day1 < 1 || day1 > 31)
+        {
+            return string.Empty;
+        }
+        return DayOfMonth[day1 - 1];
+    }
+
+    public static string GetSpecificTime(EnumTimes timeVariable)
+    {
+        // This method returns the current specific date in words (eleventh of June 2021, ...)
+        DateTime now = DateTime.Now;
+        switch (timeVariable)
+        {
+            case EnumTimes.DATE:
+                return TranslateMonthDay(now.Day) + " " + TranslateMonth(now.Month) + " " + now.Year;
+            case EnumTimes.HOUR:
+                return now.Hour.ToString();
+            case EnumTimes.SECONDS:
+                return now.Second.ToString();
+            case EnumTimes.MINUTES:
+                return now.Minute.ToString();
+            case EnumTimes.YEAR:
+                return now.Year.ToString();
             default:
-                return "Invalid day number";
+                return string.Empty;
         }
     }
+
     public static int GetSecondsAsInt()
     {
         return DateTime.Now.Second;
@@ -516,186 +538,53 @@ public class TimeUtils
 
     public static string GetFutureInXMin(int minutes)
     {
-        // Get the current time
-        DateTime currentTime = DateTime.Now;
-
-        // Format the time as "HH:mm"
-        string formattedTime = currentTime.AddMinutes(minutes).ToString("HH:mm");
-
-        // Return the formatted time
-        return formattedTime;
+        // This method returns the time (h:mm) in x minutes
+        return DateTime.Now.AddMinutes(minutes).ToString("H:mm", CultureInfo.InvariantCulture);
     }
 
     public static string GetPastInXMin(int minutes)
     {
-        // Get the current time
-        DateTime currentTime = DateTime.Now;
-
-        // Format the time as "HH:mm"
-        string formattedTime = currentTime.AddMinutes(-minutes).ToString("HH:mm");
-
-        // Return the formatted time
-        return formattedTime;
+        // This method returns the time (h:mm) x minutes before
+        return DateTime.Now.AddMinutes(-minutes).ToString("H:mm", CultureInfo.InvariantCulture);
     }
-    public static string TranslateMonth(int month1)
+
+    public static int GetFutureHour(int startHour, int addedHours)
     {
-        string dMonth = "";
-
-        switch (month1)
-        {
-            case 1:
-                dMonth = "January";
-                break;
-            case 2:
-                dMonth = "February";
-                break;
-            case 3:
-                dMonth = "March";
-                break;
-            case 4:
-                dMonth = "April";
-                break;
-            case 5:
-                dMonth = "May";
-                break;
-            case 6:
-                dMonth = "June";
-                break;
-            case 7:
-                dMonth = "July";
-                break;
-            case 8:
-                dMonth = "August";
-                break;
-            case 9:
-                dMonth = "September";
-                break;
-            case 10:
-                dMonth = "October";
-                break;
-            case 11:
-                dMonth = "November";
-                break;
-            case 12:
-                dMonth = "December";
-                break;
-            default:
-                // Handle invalid month values (optional)
-                dMonth = "Invalid Month";
-                break;
-        }
-
-        return dMonth;
+        // This method returns the hour in x hours from the starting hour
+        return (((startHour + addedHours) % 24) + 24) % 24;
     }
-    public static string TranslateMonthDay(int day1)
+
+    public static string GetFutureFromXInYMin(int toAdd, string start)
     {
-        string dday = "";
-        switch (day1)
-        {
-            case 1:
-                dday = "first_of";
-                break;
-            case 2:
-                dday = "second_of";
-                break;
-            case 3:
-                dday = "third_of";
-                break;
-            case 4:
-                dday = "fourth_of";
-                break;
-            case 5:
-                dday = "fifth_of";
-                break;
-            case 6:
-                dday = "six_of";
-                break;
-            case 7:
-                dday = "seventh_of";
-                break;
-            case 8:
-                dday = "eighth_of";
-                break;
-            case 9:
-                dday = "nineth_of";
-                break;
-            case 10:
-                dday = "tenth_of";
-                break;
-            case 11:
-                dday = "eleventh_of";
-                break;
-            case 12:
-                dday = "twelveth_of";
-                break;
-            case 13:
-                dday = "thirteenth_of";
-                break;
-            case 14:
-                dday = "fourteenth_of";
-                break;
-            case 15:
-                dday = "fifteenth_of";
-                break;
-            case 16:
-                dday = "sixteenth_of";
-                break;
-            case 17:
-                dday = "seventeenth_of";
-                break;
-            case 18:
-                dday = "eighteenth_of";
-                break;
-            case 19:
-                dday = "nineteenth_of";
-                break;
-            case 20:
-                dday = "twentyth_of";
-                break;
-            case 21:
-                dday = "twentyfirst_of";
-                break;
-            case 22:
-                dday = "twentysecond_of";
-                break;
-            case 23:
-                dday = "twentythird_of";
-                break;
-            case 24:
-                dday = "twentyfourth_of";
-                break;
-            case 25:
-                dday = "twentyfifth_of";
-                break;
-            case 26:
-                dday = "twentysixth_of";
-                break;
-            case 27:
-                dday = "twentyseventh_of";
-                break;
-            case 28:
-                dday = "twentyeighth_of";
-                break;
-            case 29:
-                dday = "twentynineth_of";
-                break;
-            case 30:
-                dday = "thirtyth_of";
-                break;
-            case 31:
-                dday = "thirtyfirst_of";
-                break;
-            default:
-                dday = "Invalid_day";
-                break;
-        }
-        return dday;
+        // This method returns the time in x minutes from the starting time (hh:mm)
+        // the result is not zero padded: 9:5
+        string[] values = start.Split(':');
+        int total = int.Parse(values[1]) + toAdd;
+        int hoursToAdd = (int)Math.Floor(total / 60.0);
+        int newMinutes = total - hoursToAdd * 60;
+        int newHour = (((int.Parse(values[0]) + hoursToAdd) % 24) + 24) % 24;
+        return newHour + ":" + newMinutes;
     }
+
+    public static string TimeInXMinutes(int x)
+    {
+        // This method returns the time (hh:mm) in x minutes, zero padded
+        return DateTime.Now.AddMinutes(x).ToString("HH:mm", CultureInfo.InvariantCulture);
+    }
+
+    public static bool IsDayTime()
+    {
+        // This method returns true if it's daytime (6-18)
+        int hour = GetHoursAsInt();
+        return hour > 5 && hour < 19;
+    }
+
     public static bool SmallToBig(params int[] a)
     {
+        // true if the numbers never go down (equal neighbors are allowed)
         for (int i = 0; i < a.Length - 1; i++)
         {
-            if (!(a[i] < a[i + 1]))
+            if (a[i] > a[i + 1])
             {
                 return false;
             }
@@ -703,14 +592,9 @@ public class TimeUtils
         return true;
     }
 
-    public static bool IsDayTime()
-    {
-        int hour = GetHoursAsInt();
-        return hour > 5 && hour < 19;
-    }
-
     public static string PartOfDay()
     {
+        // This method returns which part of the day it is (morning, ...)
         int hour = GetHoursAsInt();
 
         if (SmallToBig(5, hour, 12))
@@ -725,69 +609,51 @@ public class TimeUtils
         {
             return "evening";
         }
-        else
+        return "night";
+    }
+
+    public static string ConvertToDay(int number)
+    {
+        // This method converts the week number to the weekday name (1 = sunday ... 7 = saturday)
+        if (number < 1 || number > 7)
         {
-            return "night";
+            return string.Empty;
         }
+        return WeekDays[number - 1];
     }
 
     public static bool IsNight()
     {
+        // This method returns true if it's night (21-5)
         int hour = GetHoursAsInt();
         return hour > 20 || hour < 6;
     }
+
     public static string GetYesterday()
     {
-        int n = GetCurrentDayOfWeekAsInt();
-        switch (n)
-        {
-            case 2:
-                return "sunday";
-            case 3:
-                return "monday";
-            case 4:
-                return "tuesday";
-            case 5:
-                return "wednesday";
-            case 6:
-                return "thursday";
-            case 7:
-                return "friday";
-            case 1:
-                return "saturday";
-            default:
-                return "Invalid day number";
-        }
+        // This method returns yesterday
+        return WeekDays[(int)DateTime.Now.AddDays(-1).DayOfWeek];
     }
 
     public static string GetTomorrow()
     {
-        int n = GetCurrentDayOfWeekAsInt();
-        switch (n)
-        {
-            case 7:
-                return "sunday";
-            case 1:
-                return "monday";
-            case 2:
-                return "tuesday";
-            case 3:
-                return "wednesday";
-            case 4:
-                return "thursday";
-            case 5:
-                return "friday";
-            case 6:
-                return "saturday";
-            default:
-                return "Invalid day number";
-        }
+        // This method returns tomorrow
+        return WeekDays[(int)DateTime.Now.AddDays(1).DayOfWeek];
     }
+
+    public static int GetGMT()
+    {
+        // This method returns the local GMT offset in whole hours
+        return (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalHours;
+    }
+
     public static string GetLocalTimeZone()
     {
+        // This method returns the local time zone
         TimeZoneInfo localTimeZone = TimeZoneInfo.Local;
         return localTimeZone.Id;
     }
+
     public static bool IsLeapYear(int year)
     {
         // Divisible by 4.
@@ -799,7 +665,7 @@ public class TimeUtils
 
     public static string GetCurrentMonthName()
     {
-        return TranslateMonth(GetMonthAsInt());
+        return TranslateMonth(GetMonthAsInt()).ToLower();
     }
 
     public static string GetCurrentMonthDay()
@@ -807,9 +673,9 @@ public class TimeUtils
         return TranslateMonthDay(GetDayOfTheMonthAsInt());
     }
 
-
     public static string FindDay(int month, int day, int year)
     {
+        // get weekday from date
         // Validate input: Ensure day is within a valid range (1 to 31).
         if (day > 31)
         {
@@ -1077,6 +943,17 @@ public class CityMap
         _lastInput = "standby";
     }
 
+    private void Append(List<string> connections, string street)
+    {
+        // works like python's deque(maxlen=n):
+        // when the limit is passed the oldest connection drops out
+        connections.Add(street);
+        if (connections.Count > _n && connections.Count > 0)
+        {
+            connections.RemoveAt(0);
+        }
+    }
+
     public void AddStreet(string currentStreet, string newStreet)
     {
         if (!_streets.ContainsKey(currentStreet))
@@ -1092,23 +969,8 @@ public class CityMap
             _streets[newStreet] = new List<string>();
         }
 
-        if (!_streets[currentStreet].Contains(newStreet))
-        {
-            _streets[currentStreet].Add(newStreet);
-            if (_streets[currentStreet].Count > _n)
-            {
-                _streets[currentStreet].RemoveAt(0);
-            }
-        }
-
-        if (!_streets[newStreet].Contains(currentStreet))
-        {
-            _streets[newStreet].Add(currentStreet);
-            if (_streets[newStreet].Count > _n)
-            {
-                _streets[newStreet].RemoveAt(0);
-            }
-        }
+        Append(_streets[currentStreet], newStreet);
+        Append(_streets[newStreet], currentStreet);
     }
 
     public void AddStreetsFromString(string currentStreet, string streetsString)
@@ -1215,18 +1077,21 @@ public class CityMap
             return new List<string>();
         }
 
+        // Find path from start to must
         var toMust = FindPath(start, must, "", maxLength);
         if (toMust.Count == 0)
         {
             return new List<string>();
         }
 
+        // Find path from must to goal
         var fromMust = FindPath(must, goal, "", maxLength);
         if (fromMust.Count == 0)
         {
             return new List<string>();
         }
 
+        // Combine paths, ensuring must is not duplicated
         var result = new List<string>(toMust);
         result.AddRange(fromMust.GetRange(1, fromMust.Count - 1));
         return result;
@@ -1234,9 +1099,9 @@ public class CityMap
 }
 public class CityMapWithPublicTransport
 {
-    private Dictionary<string, List<string>> _streets;
-    private Dictionary<string, List<string>> _transportLines;
-    private int _n;
+    private Dictionary<string, List<string>> _streets;        // Walking connections (street <-> street or street <-> bus stop)
+    private Dictionary<string, List<string>> _transportLines; // Bus/train lines: {"Bus1": ["StopA", "StopB", ...]}
+    private int _n;                                           // Max connections per street
     private string _lastInput;
 
     public CityMapWithPublicTransport(int n)
@@ -1247,8 +1112,20 @@ public class CityMapWithPublicTransport
         _lastInput = "standby";
     }
 
+    private void Append(List<string> connections, string street)
+    {
+        // works like python's deque(maxlen=n):
+        // when the limit is passed the oldest connection drops out
+        connections.Add(street);
+        if (connections.Count > _n && connections.Count > 0)
+        {
+            connections.RemoveAt(0);
+        }
+    }
+
     public void AddStreet(string current, string @new)
     {
+        // Add a bidirectional walking connection between two streets (or a street and a bus stop).
         if (!_streets.ContainsKey(current))
         {
             _streets[current] = new List<string>();
@@ -1258,28 +1135,15 @@ public class CityMapWithPublicTransport
             _streets[@new] = new List<string>();
         }
 
-        if (!_streets[current].Contains(@new))
-        {
-            _streets[current].Add(@new);
-            if (_streets[current].Count > _n)
-            {
-                _streets[current].RemoveAt(0);
-            }
-        }
-
-        if (!_streets[@new].Contains(current))
-        {
-            _streets[@new].Add(current);
-            if (_streets[@new].Count > _n)
-            {
-                _streets[@new].RemoveAt(0);
-            }
-        }
+        Append(_streets[current], @new);
+        Append(_streets[@new], current);
     }
 
     public void AddTransportLine(string line, List<string> stops)
     {
+        // Add a transport line (e.g., "Bus1" with stops ["StopA", "StopB"]).
         _transportLines[line] = stops;
+        // Connect stops sequentially (bidirectional)
         for (int i = 0; i < stops.Count - 1; i++)
         {
             AddStreet(stops[i], stops[i + 1]);
@@ -1288,6 +1152,7 @@ public class CityMapWithPublicTransport
 
     public void Learn(string input)
     {
+        // not in the python version; kept for existing C# code
         if (input == _lastInput)
         {
             return;
@@ -1298,42 +1163,47 @@ public class CityMapWithPublicTransport
 
     public List<string> FindPath(string start, string goal, string avoid = "", int maxLength = 4, bool useTransport = true)
     {
-        if (!_streets.ContainsKey(start))
-        {
-            return new List<string>();
-        }
-
-        var queue = new Queue<(string, List<string>, string)>();
-        queue.Enqueue((start, new List<string> { start }, "walk"));
-        var visited = new HashSet<string> { start + "_walk" };
+        // Finds a path using walking + transport (if enabled).
+        // Returns a list like ["StreetA", "StopX", "StopY", "StreetB"].
+        var queue = new Queue<(string, List<string>)>();
+        queue.Enqueue((start, new List<string> { start }));
+        var visited = new HashSet<(string, string)> { (start, "walk") }; // Track (node, mode) to avoid loops
 
         while (queue.Count > 0)
         {
             var currentTuple = queue.Dequeue();
             var current = currentTuple.Item1;
             var path = currentTuple.Item2;
-            var mode = currentTuple.Item3;
 
             if (path.Count > maxLength)
             {
-                continue;
+                continue; // Skip if path too long
             }
             if (current == goal)
             {
-                return path;
+                return path; // Found!
             }
 
-            foreach (var neighbor in _streets[current])
+            // Explore walking neighbors (streets + adjacent bus stops)
+            if (_streets.TryGetValue(current, out var neighbors))
             {
-                if (neighbor != avoid && !visited.Contains(neighbor + "_walk"))
+                foreach (var neighbor in neighbors)
                 {
-                    visited.Add(neighbor + "_walk");
-                    var newPath = new List<string>(path);
-                    newPath.Add(neighbor);
-                    queue.Enqueue((neighbor, newPath, "walk"));
+                    if (neighbor == avoid)
+                    {
+                        continue;
+                    }
+                    if (!visited.Contains((neighbor, "walk")))
+                    {
+                        visited.Add((neighbor, "walk"));
+                        var newPath = new List<string>(path);
+                        newPath.Add(neighbor);
+                        queue.Enqueue((neighbor, newPath));
+                    }
                 }
             }
 
+            // Explore transport lines (if enabled and current is a stop)
             if (useTransport)
             {
                 foreach (var line in _transportLines.Keys)
@@ -1345,34 +1215,36 @@ public class CityMapWithPublicTransport
                         continue;
                     }
 
+                    // Next stop in line
                     if (idx + 1 < stops.Count)
                     {
                         var next = stops[idx + 1];
-                        if (!visited.Contains(next + "_" + line))
+                        if (!visited.Contains((next, line)))
                         {
-                            visited.Add(next + "_" + line);
+                            visited.Add((next, line));
                             var newPath = new List<string>(path);
                             newPath.Add(next);
-                            queue.Enqueue((next, newPath, line));
+                            queue.Enqueue((next, newPath));
                         }
                     }
 
+                    // Previous stop in line (bidirectional)
                     if (idx > 0)
                     {
                         var prev = stops[idx - 1];
-                        if (!visited.Contains(prev + "_" + line))
+                        if (!visited.Contains((prev, line)))
                         {
-                            visited.Add(prev + "_" + line);
+                            visited.Add((prev, line));
                             var newPath = new List<string>(path);
                             newPath.Add(prev);
-                            queue.Enqueue((prev, newPath, line));
+                            queue.Enqueue((prev, newPath));
                         }
                     }
                 }
             }
         }
 
-        return new List<string>();
+        return new List<string>(); // No path found
     }
 }
 public class StopWatch
@@ -1542,18 +1414,52 @@ public class CodeParser
 }
 public class TimeGate
 {
-    private int pause = 5; // minutes to keep gate closed
-    private DateTime openedGate = DateTime.Now;
+    // a gate that only opens x minutes after it has been set
+    private int pause; // minutes the gate stays open
+    private DateTime openedGate;
+    private DateTime checkPoint;
 
     public TimeGate(int minutes)
     {
-        System.Threading.Thread.Sleep(100);
-        this.pause = minutes;
+        this.pause = Math.Max(1, minutes);
+        DateTime now = DateTime.Now;
+        // epsilon of 100 microseconds (1000 ticks), so the gate starts closed
+        this.openedGate = now.AddTicks(-1000);
+        this.checkPoint = now;
     }
 
-    public TimeGate()
+    public TimeGate() : this(5)
     {
-        System.Threading.Thread.Sleep(100);
+        // not in the python version; kept so existing "new TimeGate()" calls still compile
+    }
+
+    public bool IsClosed()
+    {
+        return openedGate < DateTime.Now;
+    }
+
+    public bool IsOpen()
+    {
+        return !IsClosed();
+    }
+
+    public void OpenGate(int minutes)
+    {
+        // python: open(minutes)
+        this.openedGate = DateTime.Now.AddMinutes(minutes);
+    }
+
+    public void openGateforNSeconds(int n)
+    {
+        // python: open_for_n_seconds(seconds)
+        this.openedGate = DateTime.Now.AddSeconds(n);
+    }
+
+    public void OpenGate()
+    {
+        // python: openForPauseMinutes()
+        // The gate will stay open for pause minutes.
+        this.openedGate = DateTime.Now.AddMinutes(pause);
     }
 
     public void SetPause(int pause)
@@ -1564,34 +1470,21 @@ public class TimeGate
         }
     }
 
-    public void OpenGate()
+    public void ResetCheckPoint()
     {
-        // The gate will stay open for pause minutes.
-        this.openedGate = this.openedGate.AddMinutes(pause);
+        this.checkPoint = DateTime.Now;
+    }
+
+    public int GetRunTimeTimeDifInSecondes()
+    {
+        // seconds passed since the check point
+        TimeSpan diff = DateTime.Now - checkPoint;
+        return (int)diff.TotalSeconds;
     }
 
     public void Close()
     {
-        openedGate = new DateTime();
-    }
-
-    public bool IsClosed()
-    {
-        return DateTime.Compare(openedGate, DateTime.Now) < 0;
-    }
-
-    public bool IsOpen()
-    {
-        return !IsClosed();
-    }
-
-    public void OpenGate(int minutes)
-    {
-        this.openedGate = this.openedGate.AddMinutes(minutes);
-    }
-    public void openGateforNSeconds(int n)
-    {
-        this.openedGate = this.openedGate.AddSeconds(n);
+        this.openedGate = DateTime.Now;
     }
 }
 public class LGFIFO
@@ -1664,6 +1557,7 @@ public class LGFIFO
 }
 public class UniqueItemsPriorityQue
 {
+    // a priority queue without repeating elements
     protected List<string> _queue = new List<string>();
 
     public string Description
@@ -1751,6 +1645,9 @@ public class UniqueItemsPriorityQue
 }
 public class UniqueItemSizeLimitedPriorityQueue : UniqueItemsPriorityQue
 {
+    // items in the queue are unique and do not repeat
+    // the size of the queue is limited
+    // this cls can also be used to detect repeated elements (nagging or reruns)
     private int _limit;
 
     public UniqueItemSizeLimitedPriorityQueue(int limit)
@@ -1848,6 +1745,7 @@ public class AnnoyedQ
 
     public void Reset()
     {
+        // Insert unique throwaway strings to reset the state
         for (int i = 0; i < _q1.GetLimit(); i++)
         {
             Learn("throwaway_string_" + i);
@@ -1861,13 +1759,14 @@ public class AnnoyedQ
 }
 public class TrgTolerance
 {
+    // this boolean gate will return true till depletion or reset()
     private int _maxRepeats;
     private int _repeats;
 
     public TrgTolerance(int maxRepeats)
     {
         _maxRepeats = maxRepeats;
-        _repeats = maxRepeats;
+        _repeats = 0; // starts depleted, call Reset() to fill it
     }
 
     public void SetMaxRepeats(int maxRepeats)
@@ -1878,11 +1777,13 @@ public class TrgTolerance
 
     public void Reset()
     {
+        // refill trigger
         _repeats = _maxRepeats;
     }
 
     public bool Trigger()
     {
+        // will return true till depletion or reset()
         _repeats -= 1;
         return _repeats > 0;
     }
@@ -1978,6 +1879,7 @@ public class AXContextCmd
 }
 public class AXInputWaiter
 {
+    // wait for any input
     private TrgTolerance _trgTolerance;
 
     public AXInputWaiter(int tolerance)
@@ -1993,6 +1895,7 @@ public class AXInputWaiter
 
     public bool Wait(string s1)
     {
+        // return true till any input detected or till x times of no input detection
         if (!string.IsNullOrEmpty(s1))
         {
             _trgTolerance.Disable();
@@ -2008,6 +1911,12 @@ public class AXInputWaiter
 }
 public class LGTypeConverter
 {
+    private static bool TryParseNumber(string temp, out double result)
+    {
+        // culture independent: "3.14" and "3,14" both read as 3.14 on every machine
+        return double.TryParse(temp.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out result);
+    }
+
     public static int ConvertToInt(string v1)
     {
         string temp = RegexUtil.ExtractRegex("[-+]?[0-9]{1,13}", v1);
@@ -2016,7 +1925,7 @@ public class LGTypeConverter
             return 0;
         }
         int result;
-        if (int.TryParse(temp, out result))
+        if (int.TryParse(temp, NumberStyles.Integer, CultureInfo.InvariantCulture, out result))
         {
             return result;
         }
@@ -2031,7 +1940,7 @@ public class LGTypeConverter
             return 0.0;
         }
         double result;
-        if (double.TryParse(temp, out result))
+        if (TryParseNumber(temp, out result))
         {
             return result;
         }
@@ -2045,23 +1954,24 @@ public class LGTypeConverter
         {
             return 0.0f;
         }
-        float result;
-        if (float.TryParse(temp, out result))
+        double result;
+        if (TryParseNumber(temp, out result))
         {
-            return result;
+            return (float)result;
         }
         return 0.0f;
     }
 
     public static float ConvertToFloatV2(string v1, int precision)
     {
+        // precision: how many numbers after the .
         string temp = RegexUtil.ExtractRegex("[-+]?[0-9]*[.,][0-9]*", v1);
         if (string.IsNullOrEmpty(temp))
         {
             return 0.0f;
         }
         double value;
-        if (double.TryParse(temp, out value))
+        if (TryParseNumber(temp, out value))
         {
             double multiplier = Math.Pow(10.0, precision);
             return (float)(Math.Round(value * multiplier) / multiplier);
@@ -2071,6 +1981,7 @@ public class LGTypeConverter
 }
 public class DrawRnd
 {
+    // draw a random element, then take said element out
     private System.Collections.Generic.List<string> _currentItems = new System.Collections.Generic.List<string>();
     private System.Collections.Generic.List<string> _originalItems = new System.Collections.Generic.List<string>();
     private static readonly System.Random _rnd = new System.Random();
@@ -2105,12 +2016,12 @@ public class DrawRnd
         int index = _rnd.Next(_currentItems.Count);
         string item = _currentItems[index];
         _currentItems.RemoveAt(index);
-        int result;
-        return System.Int32.TryParse(item, out result) ? result : 0;
+        return LGTypeConverter.ConvertToInt(item);
     }
 
     public static int GetSimpleRndNum(int lim)
     {
+        // random number between 0 and lim, both included
         return _rnd.Next(0, lim + 1);
     }
 
@@ -2133,6 +2044,7 @@ public class DrawRnd
 }
 public class DrawRndDigits
 {
+    // draw a random integer, then take said element out
     private List<int> _currentItems = new List<int>();
     private List<int> _originalItems = new List<int>();
     private static readonly Random _rnd = new Random();
@@ -2199,6 +2111,8 @@ public class DrawRndDigits
 }
 public class AXPassword
 {
+    // code # to open the gate
+    // while gate is open, code can be changed with: code new_number
     private bool _isOpen = false;
     private int _maxAttempts = 3;
     private int _loginAttempts;
@@ -2211,6 +2125,7 @@ public class AXPassword
 
     public bool CodeUpdate(string ear)
     {
+        // while the gate is toggled on, the password code can be changed
         if (!_isOpen)
         {
             return false;
@@ -2262,11 +2177,13 @@ public class AXPassword
 
     public void ResetAttempts()
     {
+        // should happen once a day or hour to prevent hacking
         _loginAttempts = _maxAttempts;
     }
 
     public int GetLoginAttempts()
     {
+        // return remaining login attempts
         return _loginAttempts;
     }
 
@@ -2295,11 +2212,14 @@ public class AXPassword
 
     public void RandomizeCode(int lim, int minimumLim)
     {
+        // event feature
         _code = DrawRnd.GetSimpleRndNum(lim) + minimumLim;
     }
 
     public int GetCodeEvent()
     {
+        // event feature
+        // get the code during weekly/monthly event after it has been randomized
         return _code;
     }
 }
@@ -2342,7 +2262,9 @@ public class TrgTime
 }
 public class Cron
 {
-    private int _minutes;
+    // triggers true, limit times, after initial time, and every minutes interval
+    // counter resets at initial time, assuming trigger method was run
+    private int _minutes; // minute interval between triggerings
     private string _timeStamp;
     private string _initialTimeStamp;
     private TrgTime _trgTime;
@@ -2387,6 +2309,7 @@ public class Cron
 
     public bool Trigger()
     {
+        // delete counter = 0 if you don't want the trigger to work the next day
         if (_counter == _limit)
         {
             _trgTime.SetTime(_initialTimeStamp);
@@ -2422,6 +2345,7 @@ public class Cron
 
     public void Reset()
     {
+        // manual trigger reset
         _counter = 0;
     }
 
@@ -2450,13 +2374,16 @@ public class AXStandBy
 
     public bool StandBy(string ear)
     {
+        // only returns true after pause minutes of no input
         if (!string.IsNullOrEmpty(ear))
         {
+            // restart count
             _timeGate.OpenGate();
             return false;
         }
         if (_timeGate.IsClosed())
         {
+            // time out without input, stand by is true
             _timeGate.OpenGate();
             return true;
         }
@@ -2465,6 +2392,7 @@ public class AXStandBy
 }
 public class Cycler
 {
+    // cycles through numbers limit to 0 non-stop
     public int Limit;
     private int _cycler;
 
@@ -2510,11 +2438,13 @@ public class Cycler
 }
 public class TimeAccumulator
 {
+    // accumulator ++ each tick minutes interval
     private TimeGate _timeGate;
     private int _accumulator = 0;
 
     public TimeAccumulator(int tick)
     {
+        // accumulation ticker
         _timeGate = new TimeGate(tick);
         _timeGate.OpenGate();
     }
@@ -2571,10 +2501,10 @@ public class KeyWords
         {
             if (str1.Contains(keyword))
             {
-                return keyword;
+                return keyword; // Return the first matching keyword
             }
         }
-        return string.Empty;
+        return string.Empty; // Return empty string if no keyword matches
     }
 
     public bool Excluder(string str1)
@@ -2583,10 +2513,10 @@ public class KeyWords
         {
             if (str1.Contains(keyword))
             {
-                return true;
+                return true; // Return true if a matching keyword is found
             }
         }
-        return false;
+        return false; // Return false if no keyword matches
     }
 
     public bool ContainsKeywords(string param)
@@ -2643,18 +2573,19 @@ public class QuestionChecker
 }
 public class TrgMinute
 {
+    // trigger true at minute once per hour
     private int _hour = -1;
     private int _minute;
 
     public TrgMinute()
     {
         var random = new Random();
-        _minute = random.Next(0, 61);
+        _minute = random.Next(0, 60); // 0 to 59
     }
 
     public void SetMinute(int minute)
     {
-        if (minute > -1 && minute < 61)
+        if (minute > -1 && minute < 60)
         {
             _minute = minute;
         }
@@ -2679,42 +2610,28 @@ public class TrgMinute
         _hour = -1;
     }
 }
+
 public class TrgEveryNMinutes
 {
-    private int _minutes;
-    private string _timeStamp;
-    private TrgTime _trgTime;
+    // returns true on the first call, then once every n minutes
+    private TimeSpan _interval;
+    private DateTime _nextAllowed;
 
-    public TrgEveryNMinutes(string startTime, int minutes)
+    public TrgEveryNMinutes(int minutes)
     {
-        _minutes = minutes;
-        _timeStamp = startTime;
-        _trgTime = new TrgTime();
-        _trgTime.SetTime(startTime);
-    }
-
-    public void SetMinutes(int minutes)
-    {
-        if (minutes > -1)
-        {
-            _minutes = minutes;
-        }
+        _interval = TimeSpan.FromMinutes(minutes);
+        _nextAllowed = DateTime.Now;
     }
 
     public bool Trigger()
     {
-        if (_trgTime.Alarm())
+        DateTime now = DateTime.Now;
+        if (now >= _nextAllowed)
         {
-            _timeStamp = TimeUtils.GetFutureInXMin(_minutes);
-            _trgTime.SetTime(_timeStamp);
+            _nextAllowed = now + _interval;
             return true;
         }
         return false;
-    }
-
-    public void Reset()
-    {
-        _timeStamp = TimeUtils.GetCurrentTimeStamp();
     }
 }
 public class OncePerDayGateV0
@@ -3031,6 +2948,13 @@ public class DailyEngager
 
 public class TimedMessages
 {
+    // check for new messages if you get any input, and it feels like
+    // the code was waiting for you to tell you something.
+    // tm = new TimedMessages();
+    // tm.AddMsg("remind me to work out at 1:24");
+    // tm.Tick();          // tick each think cycle to load new reminders
+    // tm.GetMsg();        // true when a fresh new message was loaded
+    // tm.GetLastMsg();    // get the reminder message
     private Dictionary<string, string> _messages = new Dictionary<string, string>();
     private string _lastMsg = "nothing";
     private bool _msg = false;
@@ -3107,9 +3031,13 @@ public class TimedMessages
 public class AXLearnability
 {
     private bool _algSent = false;
+    // Problems that may result because of the last deployed algorithm:
     public HashSet<string> Defcons = new HashSet<string>();
+    // Major chaotic problems that may result because of the last deployed algorithm:
     public HashSet<string> Defcon5 = new HashSet<string>();
+    // Goals the last deployed algorithm aims to achieve:
     public HashSet<string> Goals = new HashSet<string>();
+    // How many failures / problems till the algorithm needs to mutate (change)
     private TrgTolerance _trgTolerance;
 
     public AXLearnability(int tolerance)
@@ -3120,20 +3048,29 @@ public class AXLearnability
 
     public void PendAlg()
     {
+        // An algorithm has been deployed
+        // Call this method when an algorithm is deployed (in a DiSkillV2 object)
         _algSent = true;
         _trgTolerance.Trigger();
     }
 
     public void PendAlgWithoutConfirmation()
     {
+        // An algorithm has been deployed
         _algSent = true;
+        // No need to await for a thank you or check for goal manifestation:
+        // _trgTolerance.Trigger();
+        // Using this method instead of the default "PendAlg" is the same as
+        // giving importance to the stick and not the carrot when learning
+        // This method is mostly fitting workplace situations
     }
 
     public bool MutateAlg(string input1)
     {
+        // Recommendation to mutate the algorithm? true/false
         if (!_algSent)
         {
-            return false;
+            return false; // No alg sent => no reason to mutate
         }
         if (Goals.Contains(input1))
         {
@@ -3141,12 +3078,15 @@ public class AXLearnability
             _algSent = false;
             return false;
         }
+        // Goal manifested; the sent algorithm is good => no need to mutate the alg
         if (Defcon5.Contains(input1))
         {
             _trgTolerance.Reset();
             _algSent = false;
             return true;
         }
+        // ^ Something bad happened probably because of the sent alg
+        // Recommend alg mutation
         if (Defcons.Contains(input1))
         {
             _algSent = false;
@@ -3157,11 +3097,50 @@ public class AXLearnability
             }
             return mutate;
         }
+        // ^ Negative result, mutate the alg if this occurs too much
+        return false;
+    }
+
+    public bool MutateSkill(string input1)
+    {
+        // persistently tests feedback till definitive feedback, before deciding about recommending skill mutation.
+        // Recommendation to mutate the algorithm? true/false
+        if (!_algSent)
+        {
+            return false; // No alg sent => no reason to mutate
+        }
+        if (Goals.Contains(input1))
+        {
+            _trgTolerance.Reset();
+            _algSent = false;
+            return false;
+        }
+        // Goal manifested; the sent algorithm is good => no need to mutate the alg
+        if (Defcon5.Contains(input1))
+        {
+            _trgTolerance.Reset();
+            _algSent = false;
+            return true;
+        }
+        // ^ Something bad happened probably because of the sent alg
+        // Recommend alg mutation
+        if (Defcons.Contains(input1))
+        {
+            bool mutate = !_trgTolerance.Trigger();
+            if (mutate)
+            {
+                _algSent = false;
+                _trgTolerance.Reset();
+            }
+            return mutate;
+        }
+        // ^ Negative result, mutate the alg if this occurs too much
         return false;
     }
 
     public void ResetTolerance()
     {
+        // Use when you run code to change algorithms regardless of learnability
         _trgTolerance.Reset();
     }
 }
@@ -3664,9 +3643,9 @@ public class LimUniqueResponder
 
     public LimUniqueResponder Clone()
     {
-        var clonedResponder = new LimUniqueResponder(_lim);
-        clonedResponder._responses = new List<string>(_responses);
-        clonedResponder._uniqueRandomGenerator = new UniqueRandomGenerator(_responses.Count);
+        var clonedResponder = new LimUniqueResponder(_lim);       // Create a new instance with the same limit
+        clonedResponder._responses = new List<string>(_responses); // Copy the responses list
+        clonedResponder._uniqueRandomGenerator = new UniqueRandomGenerator(_responses.Count); // Recreate the UniqueRandomGenerator
         return clonedResponder;
     }
 }
@@ -3694,24 +3673,30 @@ public class PercentDripper
     {
         return DrawRnd.GetSimpleRndNum(100) < _limit + plus;
     }
+
+    public bool DripBelow(int value)
+    {
+        return DrawRnd.GetSimpleRndNum(100) < value;
+    }
 }
 public class AXTimeContextResponder
 {
     // Output reply based on the part of day as context
-    private readonly Responder _morning = new Responder();
-    private readonly Responder _afternoon = new Responder();
-    private readonly Responder _evening = new Responder();
-    private readonly Responder _night = new Responder();
+    // add replies with: Morning.AddResponse("good morning") and so on
+    public Responder Morning = new Responder();
+    public Responder Afternoon = new Responder();
+    public Responder Evening = new Responder();
+    public Responder Night = new Responder();
     private readonly Dictionary<string, Responder> _responders;
 
     public AXTimeContextResponder()
     {
         _responders = new Dictionary<string, Responder>
         {
-            { "morning", _morning },
-            { "afternoon", _afternoon },
-            { "evening", _evening },
-            { "night", _night }
+            { "morning", Morning },
+            { "afternoon", Afternoon },
+            { "evening", Evening },
+            { "night", Night }
         };
     }
 
@@ -3757,7 +3742,7 @@ public class Magic8Ball
         _answers.AddResponse("Concentrate and ask again");
 
         // Negative answers
-        _answers.AddResponse("Don't count on it");
+        _answers.AddResponse("Don’t count on it");
         _answers.AddResponse("My reply is no");
         _answers.AddResponse("My sources say no");
         _answers.AddResponse("Outlook not so good");
@@ -3800,6 +3785,8 @@ public class Magic8Ball
 }
 public class Responder1Word
 {
+    // learns 1 word input
+    // outputs learned recent words
     private UniqueItemSizeLimitedPriorityQueue _queue;
 
     public Responder1Word()
@@ -3901,6 +3888,7 @@ public class Differ
 
 public class SpiderSense
 {
+    // enables event prediction
     private bool _spiderSense = false;
     private UniqueItemSizeLimitedPriorityQueue _events;
     private UniqueItemSizeLimitedPriorityQueue _alerts;
@@ -3961,13 +3949,13 @@ public class SpiderSense
     public List<string> GetAlertsShallowCopy()
     {
         // return shallow copy of alerts list
-        return _events.GetAsList();
+        return _alerts.GetAsList();
     }
 
     public List<string> GetAlertsClone()
     {
         // return deep copy of alerts list
-        return _alerts.GetAsList();
+        return new List<string>(_alerts.GetAsList());
     }
 
     public void ClearAlerts()
@@ -3986,8 +3974,10 @@ public class SpiderSense
 }
 public class Strategy
 {
+    // bank of all strategies. out of this pool active strategies are pulled
     private readonly UniqueResponder _allStrategies;
     private readonly int _strategiesLimit;
+    // active strategic options
     private UniqueItemSizeLimitedPriorityQueue _activeStrategy;
 
     public Strategy(UniqueResponder allStrategies, int strategiesLimit)
@@ -4027,7 +4017,11 @@ public class Notes
 
     public void Add(string s1)
     {
-        _log.Add(s1);
+        // notes do not repeat
+        if (!_log.Contains(s1))
+        {
+            _log.Add(s1);
+        }
     }
 
     public void Clear()
@@ -4039,7 +4033,7 @@ public class Notes
     {
         if (_log.Count == 0)
         {
-            return "zero notes";
+            return string.Empty;
         }
         return _log[_index];
     }
@@ -4048,7 +4042,7 @@ public class Notes
     {
         if (_log.Count == 0)
         {
-            return "zero notes";
+            return string.Empty;
         }
         _index++;
         if (_index == _log.Count)
@@ -4057,9 +4051,40 @@ public class Notes
         }
         return _log[_index];
     }
+
+    public List<string> GetNoteList()
+    {
+        return _log;
+    }
+
+    public void SetNoteList(List<string> l1)
+    {
+        _log = l1;
+        // keep the index inside the new list
+        if (_index >= _log.Count)
+        {
+            _index = 0;
+        }
+    }
+
+    public void RemoveNote(string note)
+    {
+        if (_log.Remove(note))
+        {
+            if (_log.Count == 0)
+            {
+                _index = 0;
+            }
+            else if (_index >= _log.Count)
+            {
+                _index = _log.Count - 1;
+            }
+        }
+    }
 }
 public class Catche
 {
+    // limited sized dictionary, used for short term memories
     private readonly int _limit;
     private UniqueItemSizeLimitedPriorityQueue _keys;
     public Dictionary<string, string> Dictionary = new Dictionary<string, string>();
@@ -4111,13 +4136,15 @@ public class Catche
 #region MISC
 public class CombinatoricalUtils
 {
-    private List<string> _result = new List<string>();
+    // combo related algorithmic tools
+    // the permutations are stored in Result
+    public List<string> Result = new List<string>();
 
     public CombinatoricalUtils()
     {
     }
 
-    private void GeneratePermutationsRecursive(List<List<string>> lists, ref List<string> result, int depth, string current)
+    private void GeneratePermutationsRecursive(List<List<string>> lists, List<string> result, int depth, string current)
     {
         // this function has a private modifier
         if (depth == lists.Count)
@@ -4127,32 +4154,33 @@ public class CombinatoricalUtils
         }
         for (int i = 0; i < lists[depth].Count; i++)
         {
-            GeneratePermutationsRecursive(lists, ref result, depth + 1, current + lists[depth][i]);
+            GeneratePermutationsRecursive(lists, result, depth + 1, current + lists[depth][i]);
         }
     }
 
     public void GeneratePermutations(List<List<string>> lists)
     {
         // generate all permutations between all string lists in lists, which is a list of lists of strings
-        _result = new List<string>();
-        GeneratePermutationsRecursive(lists, ref _result, 0, string.Empty);
+        Result = new List<string>();
+        GeneratePermutationsRecursive(lists, Result, 0, string.Empty);
     }
 
     public void GeneratePermutationsV2(params string[][] lists)
     {
         // this is the varargs version of this function
-        // example method call: cu.generatePermutations(l1,l2)
+        // example method call: cu.GeneratePermutationsV2(l1, l2)
         var tempLists = new List<List<string>>();
         for (int i = 0; i < lists.Length; i++)
         {
             tempLists.Add(new List<string>(lists[i]));
         }
-        _result = new List<string>();
-        GeneratePermutationsRecursive(tempLists, ref _result, 0, string.Empty);
+        Result = new List<string>();
+        GeneratePermutationsRecursive(tempLists, Result, 0, string.Empty);
     }
 }
 public class AXNightRider
 {
+    // night rider display simulation for LED lights count up than down
     private int _mode = 0;
     private int _position = 0;
     private int _limit = 0;

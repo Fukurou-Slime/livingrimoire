@@ -1,20 +1,22 @@
 ﻿using System.Collections.Generic;
+using LivinGrimoirePacket.AlgParts;
 
 public class DiBicameral : Skill
 {
     // DiBicameral bicameral = new DiBicameral();
-    // bicameral.msgCol.addMSGV2("02:57", "test run ok");
+    // bicameral.msgCol.AddMsgV2("2:57", "test run ok"); // hour without a leading zero
     // Add # for messages that engage other skills
 
     public TimedMessages msgCol = new TimedMessages();
 
-    public void input(string ear, string skin, string eye)
+    public override void Input(string ear, string skin, string eye)
     {
         msgCol.Tick();
 
-        if (!_kokoro!.ToHeart["dibicameral"]!.Equals("null"))
+        Kokoro kokoro = GetKokoro();
+        if (!kokoro.ToHeart.TryGetValue("dibicameral", out var current) || current != "null")
         {
-            _kokoro.ToHeart["dibicameral"] = "null";
+            kokoro.ToHeart["dibicameral"] = "null";
         }
 
         if (msgCol.GetMsg())
@@ -26,15 +28,28 @@ public class DiBicameral : Skill
             }
             else
             {
-                _kokoro.ToHeart["dibicameral"] = temp.Replace("#", "");
+                kokoro.ToHeart["dibicameral"] = temp.Replace("#", "");
             }
         }
     }
 
-    public new void SetKokoro(Kokoro kokoro)
+    public override void SetKokoro(Kokoro kokoro)
     {
         base.SetKokoro(kokoro);
         kokoro.ToHeart["dibicameral"] = "null";
+    }
+
+    public override string SkillNotes(string param)
+    {
+        if (param == "notes")
+        {
+            return "used to centralize triggers for multiple skills. see Bicameral Mind wiki for more.";
+        }
+        else if (param == "triggers")
+        {
+            return "fully automatic skill";
+        }
+        return "note unavailable";
     }
 }
 public class DiSkillBundle : Skill
@@ -55,7 +70,7 @@ public class DiSkillBundle : Skill
         this._outpAlgPriority = a1.GetPriority();
     }
 
-    public new void SetKokoro(Kokoro kokoro)
+    public override void SetKokoro(Kokoro kokoro)
     {
         base.SetKokoro(kokoro);
         axSkillBundle.SetKokoro(kokoro);
@@ -111,6 +126,13 @@ public class SkillBranch : Skill
     public SkillBranch(int tolerance)
     {
         ml = new AXLearnability(tolerance);
+        _kokoro = new Kokoro(new AbsDictionaryDB());
+    }
+
+    public override void SetKokoro(Kokoro kokoro)
+    {
+        base.SetKokoro(kokoro);
+        skillHub.SetKokoro(kokoro);
     }
 
     public override void Input(string ear, string skin, string eye)
@@ -144,20 +166,15 @@ public class SkillBranch : Skill
     {
         // the conjuration string will engage its respective skill
         skillHub.AddSkill(skill);
-        skillRef[conjuration] = skillHub.GetSize();
+        skillRef[conjuration] = skillHub.GetSize() - 1; // index of the skill just added
     }
 
     // learnability params
-    public void AddDefcon(string defcon) { ml.Defcon5.Add(defcon); }
+    public void AddDefcon(string defcon) { ml.Defcons.Add(defcon); }
     public void AddGoal(string goal) { ml.Goals.Add(goal); }
     // while alg is pending, cause alg mutation ignoring learnability tolerance:
     public void AddDefconLV5(string defcon5) { ml.Defcon5.Add(defcon5); }
 
-    public new void SetKokoro(Kokoro kokoro)
-    {
-        base.SetKokoro(kokoro);
-        skillHub.SetKokoro(kokoro);
-    }
     public override string SkillNotes(string param)
     {
         return this.skillHub.ActiveSkillRef().SkillNotes(param);
@@ -334,7 +351,20 @@ public class DiGamificationScouter : Skill
         }
         else
         {
-            SetSimpleAlg(noMood.GetAResponse());
+            AlgPartsFusion(4, new APSad(noMood.GetAResponse()));
         }
+    }
+
+    public override string SkillNotes(string param)
+    {
+        if (param == "notes")
+        {
+            return "Determines mood based on gamification counter and responds accordingly.";
+        }
+        else if (param == "triggers")
+        {
+            return "Triggered by the phrase 'how are you'. Adjusts mood response based on gamification counter.";
+        }
+        return "Note unavailable";
     }
 }

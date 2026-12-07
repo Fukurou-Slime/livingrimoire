@@ -66,7 +66,7 @@ class SkillBranch(Skill):
         # alg engage
         a1: AlgorithmV2 = self._skillHub.dispenseAlgorithm(ear, skin, eye)
         if a1:
-            self.setOutalg(a1.get_alg(), a1.get_priority())
+            self.setOutAlg(a1.get_alg(), a1.get_priority())
             self._ml.pendAlg()
 
     def addSkill(self, skill):
@@ -75,7 +75,7 @@ class SkillBranch(Skill):
     def addReferencedSkill(self, skill, conjuration):
         # the conjuration string will engage it's respective skill
         self._skillHub.addSkill(skill)
-        self._skillRef[conjuration] = self._skillHub.getSize()
+        self._skillRef[conjuration] = self._skillHub.getSize() - 1  # index of the skill just added
 
     # learnability params
     def addDefcon(self, defcon):
@@ -267,12 +267,13 @@ class DiImprint(Skill):
         lines = [line.strip() for line in lines]
 
         for line in lines:
-            if not line or line.startswith('#'):
+            # "imprint" is skipped so the file can not trigger itself in a loop
+            if not line or line.startswith('#') or line == "imprint":
                 continue
             self.lobe.think(line, "", "")
 
     # noinspection PyMethodMayBeStatic
-    def skill_notes(self, param: str) -> str:
+    def skillNotes(self, param: str) -> str:
         if param == "notes":
             return "Loads kiln.txt and processes each line as a thought"
         elif param == "triggers":
@@ -309,7 +310,7 @@ class DiImprint_recorder(Skill):
             file.write(f"\n{ear}")
 
     # noinspection PyMethodMayBeStatic
-    def skill_notes(self, param: str) -> str:
+    def skillNotes(self, param: str) -> str:
         if param == "notes":
             return "Records inputs to kiln text file"
         elif param == "triggers":
@@ -352,7 +353,7 @@ class DiKokoroOut(Skill):
         self.set_skill_lobe(2)  # hardware lobe
 
     def input(self, ear: str, skin: str, eye: str):
-        t = self._kokoro.toHeart["cmd"]
+        t = self._kokoro.toHeart.get("cmd", "")
         if len(t)>0:
             print(t)
 

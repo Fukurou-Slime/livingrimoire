@@ -1,5 +1,5 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System;
+using System.Collections.Generic;
 
 namespace LivinGrimoirePacket.AlgParts
 {
@@ -13,7 +13,7 @@ namespace LivinGrimoirePacket.AlgParts
         {
             this.wakeners = wakeners;
             timeGate = new TimeGate(sleepMinutes);
-            timeGate.OpenGate();
+            timeGate.OpenGate(); // open for pause minutes
         }
 
         public override string Action(string ear, string skin, string eye)
@@ -255,6 +255,33 @@ namespace LivinGrimoirePacket.AlgParts
         {
             foreach (var skill in skillsToRemove)
                 brain.RemoveSkill(skill);
+            done = true;
+            return "";
+        }
+
+        public override bool Completed() => done;
+    }
+
+    // adds skills to the brain, skipping any that already exist in any lobe
+    public class APAddUniqueSkills : AlgPart
+    {
+        private readonly Brain brain;
+        private readonly List<Skill> skillsToAdd;
+        private bool done = false;
+
+        public APAddUniqueSkills(Brain brain, params Skill[] skillsToAdd)
+        {
+            this.brain = brain;
+            this.skillsToAdd = new List<Skill>(skillsToAdd);
+        }
+
+        public override string Action(string ear, string skin, string eye)
+        {
+            foreach (var skill in skillsToAdd)
+            {
+                if (!brain.ContainsSkill(skill))
+                    brain.AddSkill(skill);
+            }
             done = true;
             return "";
         }

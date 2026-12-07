@@ -401,7 +401,7 @@ class TimeUtils:
     def getDayOfDWeek() -> str:
         """This method returns the current day of the week as a word (monday, ...)"""
         right_now = datetime.datetime.now()
-        return calendar.day_name[right_now.weekday()]
+        return calendar.day_name[right_now.weekday()].lower()
 
     @staticmethod
     def translateMonthDay(day: int) -> str:
@@ -529,17 +529,13 @@ class TimeUtils:
     def getTomorrow() -> str:
         """This method returns tomorrow"""
         right_now = datetime.datetime.now()
-        if right_now.weekday() == 6:
-            return "sunday"
-        return calendar.day_name[right_now.weekday() + 1]
+        return calendar.day_name[(right_now.weekday() + 1) % 7].lower()
 
     @staticmethod
     def getYesterday() -> str:
         """This method returns yesterday"""
         right_now = datetime.datetime.now()
-        if right_now.weekday == 0:
-            return "Sunday"
-        return calendar.day_name[right_now.weekday() - 1]
+        return calendar.day_name[(right_now.weekday() - 1) % 7].lower()
 
     @staticmethod
     def getGMT() -> int:
@@ -569,7 +565,7 @@ class TimeUtils:
             case 8:
                 return "august"
             case 9:
-                return "november"
+                return "september"
             case 10:
                 return "october"
             case 11:
@@ -601,7 +597,7 @@ class TimeUtils:
             if TimeUtils.isLeapYear(year):
                 if day > 29:
                     return ""
-            if day > 28:
+            elif day > 28:
                 return ""
         return datetime.date(year, month, day).strftime("%A").lower()
 
@@ -674,7 +670,7 @@ class enumRegexGrimoire(Enum):
     repeatedWord = "\\b([\\w\\s']+) \\1\\b"
     phone = "[0]\\d{9}"
     trackingID = "[A-Z]{2}[0-9]{9}[A-Z]{2}"
-    IPV4 = "([0-9].){4}[0-9]*"
+    IPV4 = "([0-9]{1,3}\\.){3}[0-9]{1,3}"
     domain = "[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}"
     number = "\\d+(\\.\\d+)?"
     secondlessTimeStamp = "[0-9]{1,2}:[0-9]{1,2}"
@@ -691,6 +687,7 @@ class enumRegexGrimoire(Enum):
 ''' REGEXUTIL CLASS'''
 
 
+# returns expression of type theRegex from the string str2Check
 # returns expression of type theRegex from the string str2Check
 class RegexUtil:
     @staticmethod
@@ -726,20 +723,14 @@ class RegexUtil:
 
     @staticmethod
     def pointRegex(str2Check: str) -> LGPointInt:
+        # "Point(3,5)" -> LGPointInt(3, 5)
+        # 1st number found is x, 2nd number found is y (0 if missing)
         # "[-+]?[0-9]{1,13}(\\.[0-9]*)?" for double numbers
         theRegex: str = "[-+]?[0-9]{1,13}"
-        result: LGPointInt = LGPointInt(0, 0)
-        regexMatcher = re.search(theRegex, str2Check)
-        if regexMatcher is not None:
-            result.y = int(regexMatcher.group(0).strip())
-        str2Check = str2Check[str2Check.index(f'{result.y}') + 1:len(str2Check)]
-        phase2 = str2Check
-        phase2 = RegexUtil.extractEnumRegex(enumRegexGrimoire.integer, phase2)
-        if phase2 == "":
-            return LGPointInt(result.y, 0)
-
-        result.x = int(phase2)
-        return LGPointInt(result.y, result.x)
+        numbers: list[str] = re.findall(theRegex, str2Check)
+        x: int = int(numbers[0]) if len(numbers) > 0 else 0
+        y: int = int(numbers[1]) if len(numbers) > 1 else 0
+        return LGPointInt(x, y)
 
     @staticmethod
     def afterWord(word: str, str2Check: str) -> str:
@@ -1047,7 +1038,8 @@ class TimeGate:
         self.checkPoint = datetime.datetime.now()
 
     def getRunTimeTimeDifInSecondes(self) -> int:
-        diff: datetime.timedelta = self.checkPoint - datetime.datetime.now()
+        # seconds passed since the check point
+        diff: datetime.timedelta = datetime.datetime.now() - self.checkPoint
         return int(diff.total_seconds())
 
     def close(self):
@@ -1727,10 +1719,10 @@ class TrgMinute:
     def __init__(self):
         super().__init__()
         self._hour1: int = -1
-        self._minute: int = random.randint(0, 60)
+        self._minute: int = random.randint(0, 59)
 
     def setMinute(self, minute):
-        if -1 < minute < 61:
+        if -1 < minute < 60:
             self._minute = minute
 
     # override
@@ -2167,7 +2159,7 @@ class SkillHubAlgDispenser:
     def setActiveSkillWithMood(self, mood: int):
         # mood integer represents active skill
         # different mood = different behavior
-        if -1 < mood < len(self._skills) - 1:
+        if -1 < mood < len(self._skills):
             self._activeSkill = mood
 
     def cycleActiveSkill(self):
@@ -2793,7 +2785,7 @@ class CombinatoricalUtils:
         if depth == len(lists):
             result.append(current)
             return
-        for i in range(0, len(lists) + 1):
+        for i in range(0, len(lists[depth])):
             self._generatePermutations(lists, result, depth + 1, current + lists[depth][i])
 
     def generatePermutations(self, lists: list[list[str]]):
