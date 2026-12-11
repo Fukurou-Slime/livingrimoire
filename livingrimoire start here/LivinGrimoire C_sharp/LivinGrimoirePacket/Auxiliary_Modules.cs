@@ -2773,81 +2773,99 @@ public class SimilarityScorer
             + CountMatches(a, bestI + bestSize, aHi, b, bestJ + bestSize, bHi);
     }
 }
-public class TrueSprinkler
-{
-    // Fires `count` times per day, at random minutes within [hour1:00, hour2:59].
-    //
-    // Each day's minutes are pre-rolled (_slots) and consumed one by one
-    // as Check() is called — so a given minute only triggers once, even if
-    // Check() is called multiple times within that minute's window on a fast loop.
 
-    public int Count;
-    public int Hour1;
-    public int Hour2;
-    private DateTime? _day = null;                      // date the current _slots belong to
-    private HashSet<int> _slots = new HashSet<int>();   // remaining trigger minutes (minute-of-day) for today
-    private static readonly Random _rnd = new Random();
+/// <summary>
+/// Fires <c>count</c> times per window, at random minutes within [hour1:00, hour2:59].
+///
+/// The window may cross midnight: if hour2 &lt; hour1 it runs from hour1:00
+/// through midnight to hour2:59 of the next day, e.g. (5, 22, 5) covers
+/// 22:00-05:59.
+///
+/// Each window's minutes are pre-rolled (_slots) and consumed one by one
+/// as Check() is called — so a given minute only triggers once, even if
+/// Check() is called many times within that minute on a fast loop.
+/// </summary>
+// sprinkler = new TrueSprinkler(5, 22, 5);  // 5 random moments between 22:00 and 05:59
+public sealed class TrueSprinkler
+{
+    private const int Day = 24 * 60;                      // minutes in a day
+
+    private static readonly Random Rng = new Random();
+
+    public int Count { get; }
+    public int Hour1 { get; }
+    public int Hour2 { get; }
+
+    private readonly int _start;                          // window start as minute-of-day
+    private readonly int _length;                         // window length in minutes (60..1440)
+
+    private DateTime? _cycle;                             // date the current window opened on
+    private readonly HashSet<int> _slots = new HashSet<int>(); // remaining trigger minutes, as offsets from window start
+    private long _minute;                                 // start (UTC ticks) of the clock minute already handled
 
     public TrueSprinkler(int count, int hour1, int hour2)
     {
-        Count = Math.Max(0, count);                     // never negative
-        Hour1 = Math.Max(0, Math.Min(23, hour1));       // clamp to valid hour range
-        Hour2 = Math.Max(Hour1, Math.Min(23, hour2));   // clamp + ensure hour2 >= hour1
+        Count = Math.Max(0, count);                       // never negative
+        Hour1 = Math.Clamp(hour1, 0, 23);                 // clamp to valid hour range
+        Hour2 = Math.Clamp(hour2, 0, 23);                 // clamp; may be < hour1 (window wraps past midnight)
+
+        _start = Hour1 * 60;
+        _length = (Mod(Hour2 - Hour1, 24) + 1) * 60;
     }
 
-    public void Roll(int fromMin = 0)
+    /// <summary>
+    /// Pick <c>Count</c> random minutes inside the window, stored as offsets from
+    /// the window start (0 = hour1:00), excluding anything before <paramref name="fromOffset"/>.
+    ///
+    /// <paramref name="fromOffset"/> matters when we join a window late (program started
+    /// mid-window, or the loop stalled): minutes that already passed would
+    /// never fire, so they are not rolled.
+    /// </summary>
+    public void Roll(int fromOffset = 0)
     {
-        // Pick `count` random minutes (minute-of-day) inside [hour1:00, hour2:59],
-        // excluding anything before `fromMin`.
-        //
-        // `fromMin` matters on startup mid-window: if the program starts at,
-        // say, 14:30, we don't want to roll minutes at 14:00-14:29 that already
-        // passed and will never fire. On a normal day rollover we pass 0,
-        // since the whole window is still ahead.
-        int start = Math.Max(Hour1 * 60, fromMin);      // window start, pulled forward if we're starting late
-        int end = (Hour2 + 1) * 60;                     // window end, exclusive (end of hour2)
+        int start = Math.Max(0, fromOffset);
+        int total = _length - start;                      // minutes remaining in the window (may be <= 0)
+        int n = Math.Max(0, Math.Min(Count, total));      // can't sample more slots than remain in the window
 
-        int n = Math.Max(0, Math.Min(Count, end - start)); // can't sample more slots than exist in the window
-
-        var pool = new List<int>();
-        for (int i = start; i < end; i++)
+        // Floyd's algorithm: n distinct uniform samples from [start, _length)
+        _slots.Clear();
+        for (int j = total - n; j < total; j++)
         {
-            pool.Add(i);
-        }
-
-        _slots = new HashSet<int>();
-        for (int i = 0; i < n; i++)
-        {
-            int index = _rnd.Next(pool.Count);
-            _slots.Add(pool[index]);
-            pool.RemoveAt(index);
+            int r = Rng.Next(j + 1);                      // uniform in [0, j]
+            if (!_slots.Add(start + r))
+                _slots.Add(start + j);
         }
     }
 
-    public bool Check(DateTime? now = null)
+    /// <summary>
+    /// Call this every tick. Returns true exactly once per rolled minute,
+    /// when the current time falls on one.
+    /// </summary>
+    public bool Check()
     {
-        // Call this periodically (e.g. once a minute). Returns true exactly once
-        // per rolled minute, if `now` falls on one.
-        DateTime current = now ?? DateTime.Now;
-        int m = current.Hour * 60 + current.Minute;     // current minute-of-day
-        DateTime today = current.Date;
+        DateTime utc = DateTime.UtcNow;
+        long t = utc.Ticks;
+        long elapsed = t - _minute;
+        if (elapsed >= 0 && elapsed < TimeSpan.TicksPerMinute) // fast path: this clock minute was already handled
+            return false;
+        _minute = t - t % TimeSpan.TicksPerMinute;        // start of the current clock minute
 
-        if (_day != today)                              // crossed into a new day (or first-ever call)
+        // slow path: runs once per clock minute
+        DateTime now = utc.ToLocalTime();                 // wall-clock time, so timezone/DST are always respected
+        int m = now.Hour * 60 + now.Minute;               // current minute-of-day
+        int offset = Mod(m - _start, Day);                // minutes since the window last opened
+        DateTime cycle = now.AddMinutes(-offset).Date;    // date that window opened on
+
+        if (cycle != _cycle)                              // a new window opened (or first-ever call)
         {
-            bool firstRun = _day == null;
-            _day = today;
-            // First run: skip minutes already passed today (avoid firing for the past).
-            // Normal day rollover: reroll the full window, nothing's passed yet.
-            Roll(firstRun ? m : 0);
+            _cycle = cycle;
+            Roll(offset);                                 // skip minutes of this window that already passed
         }
 
-        if (_slots.Contains(m))
-        {
-            _slots.Remove(m);                           // consume so it only fires once
-            return true;
-        }
-        return false;
+        return _slots.Remove(offset);                     // consume so it only fires once; offsets past the window end are never rolled
     }
+
+    private static int Mod(int a, int n) => ((a % n) + n) % n; // Python-style modulo: always non-negative
 }
 public class DailyEngager
 {

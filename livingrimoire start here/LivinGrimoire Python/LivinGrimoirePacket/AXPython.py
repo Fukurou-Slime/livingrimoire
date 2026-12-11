@@ -1820,57 +1820,72 @@ class SimilarityScorer:
 
 class TrueSprinkler:
     """
-    Fires `count` times per day, at random minutes within [hour1:00, hour2:59].
+    Fires `count` times per window, at random minutes within [hour1:00, hour2:59].
 
-    Each day's minutes are pre-rolled (self._slots) and consumed one by one
+    The window may cross midnight: if hour2 < hour1 it runs from hour1:00
+    through midnight to hour2:59 of the next day, e.g. (5, 22, 5) covers
+    22:00-05:59.
+
+    Each window's minutes are pre-rolled (self._slots) and consumed one by one
     as check() is called — so a given minute only triggers once, even if
-    check() is called multiple times within that minute's window on a fast loop.
+    check() is called many times within that minute on a fast loop.
     """
+# self.sprinkler = TrueSprinkler(5, 22, 5)  # 5 random moments between 22:00 and 05:59
+
+    __slots__ = ("count", "hour1", "hour2", "_start", "_length", "_cycle", "_slots", "_minute")
+
+    DAY = 24 * 60                                         # minutes in a day
 
     def __init__(self, count: int, hour1: int, hour2: int):
-        self.count = max(0, count)                       # never negative
+        self.count = max(0, count)                        # never negative
         self.hour1 = max(0, min(23, hour1))               # clamp to valid hour range
-        self.hour2 = max(self.hour1, min(23, hour2))      # clamp + ensure hour2 >= hour1
+        self.hour2 = max(0, min(23, hour2))               # clamp; may be < hour1 (window wraps past midnight)
 
-        self._day = None                                 # date the current _slots belong to
-        self._slots = set()                               # remaining trigger minutes (minute-of-day) for today
+        self._start = self.hour1 * 60                     # window start as minute-of-day
+        self._length = ((self.hour2 - self.hour1) % 24 + 1) * 60  # window length in minutes (60..1440)
 
-    def roll(self, from_min: int = 0):
+        self._cycle = None                                # date the current window opened on
+        self._slots = set()                               # remaining trigger minutes, as offsets from window start
+        self._minute = 0.0                                # start (epoch seconds) of the clock minute already handled
+
+    def roll(self, from_offset: int = 0):
         """
-        Pick `count` random minutes (minute-of-day) inside [hour1:00, hour2:59],
-        excluding anything before `from_min`.
+        Pick `count` random minutes inside the window, stored as offsets from
+        the window start (0 = hour1:00), excluding anything before `from_offset`.
 
-        `from_min` matters on startup mid-window: if the program starts at,
-        say, 14:30, we don't want to roll minutes at 14:00-14:29 that already
-        passed and will never fire. On a normal day rollover we pass 0,
-        since the whole window is still ahead.
+        `from_offset` matters when we join a window late (program started
+        mid-window, or the loop stalled): minutes that already passed would
+        never fire, so they are not rolled.
         """
-        start = max(self.hour1 * 60, from_min)            # window start, pulled forward if we're starting late
-        end = (self.hour2 + 1) * 60                       # window end, exclusive (end of hour2)
+        start = max(0, from_offset)
+        n = max(0, min(self.count, self._length - start)) # can't sample more slots than remain in the window
+        self._slots = set(random.sample(range(start, self._length), n))
 
-        n = max(0, min(self.count, end - start))          # can't sample more slots than exist in the window
-        self._slots = set(random.sample(range(start, end), n))
+    def check(self) -> bool:
+        """
+        Call this every tick. Returns True exactly once per rolled minute,
+        when the current time falls on one.
+        """
+        t = time.time()
+        if 0.0 <= t - self._minute < 60.0:                # fast path: this clock minute was already handled
+            return False
+        self._minute = t - t % 60.0                       # start of the current clock minute
 
-    def check(self, now: datetime.datetime = None) -> bool:
-        """
-        Call this periodically (e.g. once a minute). Returns True exactly once
-        per rolled minute, if `now` falls on one.
-        """
-        now = now or datetime.datetime.now()
+        # slow path: runs once per clock minute
+        now = datetime.datetime.fromtimestamp(t)          # wall-clock time, so timezone/DST are always respected
         m = now.hour * 60 + now.minute                    # current minute-of-day
-        today = now.date()
+        offset = (m - self._start) % self.DAY             # minutes since the window last opened
+        cycle = (now - datetime.timedelta(minutes=offset)).date()  # date that window opened on
 
-        if today != self._day:                            # crossed into a new day (or first-ever call)
-            first_run = self._day is None
-            self._day = today
-            # First run: skip minutes already passed today (avoid firing for the past).
-            # Normal day rollover: reroll the full window, nothing's passed yet.
-            self.roll(m if first_run else 0)
+        if cycle != self._cycle:                          # a new window opened (or first-ever call)
+            self._cycle = cycle
+            self.roll(offset)                             # skip minutes of this window that already passed
 
-        if m in self._slots:
-            self._slots.remove(m)                         # consume so it only fires once
+        if offset in self._slots:                         # offsets past the window end are never rolled
+            self._slots.remove(offset)                    # consume so it only fires once
             return True
         return False
+
 
 
 class DailyEngager:
